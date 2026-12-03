@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Familiar Perso</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="nuit">
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="wp" class="wp" aria-hidden="true"></div>
+<div id="dropHint" aria-hidden="true">Déposez l’image pour en faire votre fond d’écran</div>
+
+<header class="topbar">
+  <button id="menuBtn" class="logo" aria-label="Ouvrir le menu Démarrer">◐</button>
+  <span class="title">Familiar Perso</span>
+  <span class="spacer"></span>
+  <button id="aiBtn" class="chip" aria-label="Assistant IA (Alt + Espace)" title="Assistant IA (Alt + Espace)">IA</button>
+  <button id="prfBtn" class="chip" aria-expanded="false" aria-controls="prf" aria-label="Profils">Principal</button>
+  <button id="styBtn" class="chip" aria-expanded="false" aria-controls="sty">Style</button>
+  <button id="ccBtn" class="chip" aria-expanded="false" aria-controls="cc">Contrôle</button>
+  <span id="battery" title="Batterie"></span>
+  <button id="editBtn" class="chip">Modifier</button>
+  <button id="themeBtn" class="chip">Thème</button>
+</header>
+
+<div id="island" class="island" tabindex="0" aria-label="Île dynamique : minuteur">
+  <div class="isl-top"><span id="islTime">--:--</span></div>
+  <div class="isl-open">
+    <div class="isl-inner">
+      <div id="islMusic" class="isl-music" hidden>
+        <span id="islTrack"></span>
+        <span class="isl-ctl"><button data-a="prev" aria-label="Précédent">⏮</button><button data-a="toggle" aria-label="Lecture / pause">⏯</button><button data-a="next" aria-label="Suivant">⏭</button></span>
+      </div>
+      <div id="islTimer">25:00</div>
+      <div class="isl-btns">
+        <button data-m="5">5</button><button data-m="15">15</button><button data-m="25">25</button>
+        <button id="islGo" class="go">Démarrer</button><button id="islAi" aria-label="Assistant IA (Alt + Espace)">IA</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="desk"><div id="grid" class="grid"></div></main>
+
+<div id="palette" class="palette" hidden></div>
+<nav class="dock" id="dock" aria-label="Dock"></nav>
+
+<section id="ai" class="aiwin" hidden aria-label="Assistant Familiar">
+  <header><b>Familiar</b><span id="aiState" class="ai-state" role="status">non configuré</span><span class="spacer"></span>
+    <button id="aiClr" aria-label="Nouvelle conversation" title="Nouvelle conversation">🗑</button>
+    <button id="aiSet" aria-label="Réglages de l’IA" title="Réglages">⚙</button>
+    <button id="aiSpeak" aria-label="Lire les réponses à voix haute" aria-pressed="false" title="Lecture à voix haute">🔈</button>
+    <button id="aiClose" aria-label="Fermer (Échap)">✕</button></header>
+  <div id="aiCfg" class="ai-cfg" hidden>
+    <div id="aiFound" class="ai-found"></div>
+    <label for="aiProv">Service</label>
+    <select id="aiProv">
+      <option value="ollama">Ollama — local, gratuit, privé</option>
+      <option value="lmstudio">LM Studio — local</option>
+      <option value="openai">OpenAI — clé API</option>
+      <option value="anthropic">Claude (Anthropic) — clé API</option>
+      <option value="gemini">Gemini (Google) — clé API</option>
+      <option value="openrouter">OpenRouter — clé API</option>
+    </select>
+    <label for="aiKey" id="aiKeyL">Clé API (enregistrée seulement sur ce PC)</label><input id="aiKey" type="password" autocomplete="off" spellcheck="false">
+    <label for="aiModelSel">Modèle</label>
+    <div class="ai-row"><select id="aiModelSel"></select><input id="aiModelTxt" autocomplete="off" placeholder="Nom du modèle" hidden><button id="aiRefresh" aria-label="Actualiser la liste des modèles" title="Actualiser">↻</button></div>
+    <details><summary>Avancé</summary><label for="aiUrl">Adresse du serveur</label><input id="aiUrl" autocomplete="off" spellcheck="false"></details>
+    <div class="seg"><button id="aiDetect">Détecter Ollama / LM Studio</button></div>
+    <p id="aiMsg" class="hint"></p>
+  </div>
+  <div id="aiLog" class="ai-log" aria-live="polite"></div>
+  <div id="aiQuick" class="ai-quick"></div>
+  <div class="ai-in"><textarea id="aiText" rows="1" placeholder="Écrivez à Familiar…  (Entrée : envoyer)" aria-label="Votre message"></textarea><button id="aiSend">Envoyer</button></div>
+</section>
+
+<section id="prf" class="cc" hidden aria-label="Profils et bureau">
+  <div class="cc-box">
+    <label>Profil : thème, fond, ambiance, widgets et Dock</label>
+    <div class="seg" id="prfList"></div>
+    <div class="seg"><button id="prfNew">Nouveau</button><button id="prfDup">Dupliquer</button><button id="prfRen">Renommer</button><button id="prfDel">Supprimer</button></div>
+  </div>
+  <div class="cc-box">
+    <label>Position de la fenêtre</label>
+    <div class="seg"><button id="deskOn">Bureau (derrière)</button><button id="deskOff">Plein écran (devant)</button></div>
+    <p class="hint">En mode Bureau, vos autres fenêtres passent par-dessus Familiar. Win+D (Windows) ou « afficher le bureau » (Linux) ramène le bureau.</p>
+  </div>
+  <div class="cc-box">
+    <label>Écran d’affichage</label>
+    <div class="seg" id="scrList"></div>
+  </div>
+  <div class="cc-box"><div class="seg"><button id="quitBtn">Quitter Familiar Perso</button></div></div>
+</section>
+
+<section id="sty" class="cc" hidden aria-label="Personnalisation">
+  <div class="cc-box">
+    <label>Couleurs du thème</label>
+    <div class="colors" id="colors"></div>
+    <div class="seg"><button id="surpriseBtn">Surprise me</button><button id="copyCode">Copier le code</button><button id="pasteCode">Coller un code</button></div>
+  </div>
+  <div class="cc-box">
+    <label>Fond d’écran</label>
+    <div class="wps" id="wps"></div>
+    <div class="hint">Cliquez une vignette pour l’appliquer — ou glissez une image n’importe où sur le bureau.</div>
+    <div class="seg"><button id="wpAdd" class="wp-import">+ Importer une image</button><button id="wpDel">Supprimer</button><button id="wpNone">Fond animé</button><button id="wpTheme">Couleurs du fond</button></div>
+    <div class="vol"><label for="veil">Voile</label><input id="veil" type="range" min="0" max="80" value="25"></div>
+    <input id="wpFile" type="file" accept="image/png, image/jpeg, image/webp, image/svg+xml" hidden>
+  </div>
+</section>
+
+<section id="cc" class="cc" hidden aria-label="Centre de contrôle">
+  <div class="cc-row">
+    <button class="tile" id="tWifi" aria-pressed="false"><b>Wi-Fi</b><span id="wifiSub">…</span></button>
+    <button class="tile" id="tBt" aria-pressed="false"><b>Bluetooth</b><span id="btSub">…</span></button>
+  </div>
+  <div class="cc-box">
+    <label for="vol">Son</label>
+    <div class="vol"><button id="muteBtn" aria-label="Couper le son">🔊</button><input id="vol" type="range" min="0" max="100" value="50"><output id="volOut">50</output></div>
+  </div>
+  <div class="cc-box">
+    <label>Apparence</label>
+    <div class="seg"><button data-th="papier">Clair</button><button data-th="nuit">Sombre</button><button id="thNext">Autre thème</button></div>
+  </div>
+  <div class="cc-links"><button data-s="settings-wifi">Réseau</button><button data-s="settings-sound">Son</button><button data-s="settings-display">Affichage</button></div>
+</section>
+
+<div id="start" class="start" hidden>
+  <div class="svc"><span>Musique</span><button data-s="spotify">Spotify</button><button data-s="ytmusic">YouTube Music</button></div>
+  <input id="search" type="search" placeholder="Rechercher une application" autocomplete="off">
+  <ul id="results"></ul>
+  <p class="hint">Clic droit : épingler au Dock · Échap : fermer · Alt+Espace : IA · Ctrl+Alt+Q : quitter</p>
+</div>
+<script src="errlog.js"></script>
+<script src="modules.js"></script>
+<script src="widgets2.js"></script>
+<script src="widgets3.js"></script>
+<script src="widgets4.js"></script>
+<script src="widgets5.js"></script>
+<script src="app.js"></script>
+<script src="extras.js"></script>
+<script src="features.js"></script>
+<script src="plus.js"></script>
+<script src="more.js"></script>
+<script src="more2.js"></script>
+<script src="more3.js"></script>
+<script src="diag.js"></script>
+</body>
+</html>

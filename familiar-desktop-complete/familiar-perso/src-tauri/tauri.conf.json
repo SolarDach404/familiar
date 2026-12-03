@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Familiar Perso",
+  "version": "0.12.0",
+  "identifier": "local.familiar.perso",
+  "build": { "frontendDist": "../src" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "Familiar Perso", "maximized": true, "decorations": false, "dragDropEnabled": false }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com; connect-src ipc: http://ipc.localhost https://data-api.binance.vision https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:* https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://openrouter.ai; frame-src https:"
+    }
+  },
+  "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/icon.png", "icons/icon.ico"] }
+}

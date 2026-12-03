@@ -1,0 +1,7 @@
+{
+  "name": "familiar-perso",
+  "version": "0.12.0",
+  "private": true,
+  "scripts": { "tauri": "tauri", "dev": "tauri dev", "build": "tauri build", "build:linux": "tauri build --no-bundle", "build:rpm": "tauri build --bundles rpm" },
+  "devDependencies": { "@tauri-apps/cli": "^2" }
+}
