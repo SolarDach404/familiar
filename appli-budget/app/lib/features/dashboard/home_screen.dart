@@ -57,7 +57,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   PeriodKind kind = PeriodKind.month;
   TxType ring = TxType.expense;
 
-  Period _period(int msd) => Period.containing(kind, DateTime.now(), monthStartDay: msd).shift(offset);
+  /// Période libre choisie (null = semaine, mois… autour d'aujourd'hui).
+  Period? custom;
+
+  // Le choix de période est retenu d'une ouverture à l'autre.
+  static const _kindKey = 'home_period_kind', _customKey = 'home_period_custom';
+
+  @override
+  void initState() {
+    super.initState();
+    final prefs = ref.read(prefsProvider);
+    kind = PeriodKind.values.where((k) => k.name == prefs.getString(_kindKey)).firstOrNull ?? PeriodKind.month;
+    final c = prefs.getString(_customKey)?.split('|');
+    if (kind == PeriodKind.custom && c != null && c.length == 2) {
+      final a = DateTime.tryParse(c[0]), b = DateTime.tryParse(c[1]);
+      if (a != null && b != null) custom = Period.range(a, b);
+    }
+    if (custom == null && kind == PeriodKind.custom) kind = PeriodKind.month;
+  }
+
+  Period _base(int msd) => custom ?? Period.containing(kind, DateTime.now(), monthStartDay: msd);
+  Period _period(int msd) => _base(msd).shift(offset);
+
+  Future<void> _choose(PeriodKind k) async {
+    final prefs = ref.read(prefsProvider);
+    if (k == PeriodKind.custom) {
+      final now = DateTime.now();
+      final r = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2100),
+        initialDateRange: custom == null ? null : DateTimeRange(start: custom!.start, end: custom!.lastDay),
+        currentDate: now,
+        locale: const Locale('fr'),
+        helpText: 'Choisis la période',
+      );
+      if (r == null || !mounted) return;
+      await prefs.setString(_customKey, '${isoDate(r.start)}|${isoDate(r.end)}');
+      custom = Period.range(r.start, r.end);
+    } else {
+      custom = null;
+    }
+    await prefs.setString(_kindKey, k.name);
+    setState(() {
+      kind = k;
+      offset = 0;
+    });
+    pager.jumpToPage(_origin);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,21 +132,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ]),
                 ),
                 IconButton(tooltip: 'Rechercher', onPressed: () => context.push('/search'), icon: const Icon(Icons.search_rounded)),
-                PopupMenuButton<PeriodKind>(
-                  tooltip: 'Type de période',
-                  icon: const Icon(Icons.date_range_rounded),
-                  initialValue: kind,
-                  onSelected: (k) => setState(() {
-                    kind = k;
-                    offset = 0;
-                    pager.jumpToPage(_origin);
-                  }),
-                  itemBuilder: (_) => [
-                    for (final k in [PeriodKind.day, PeriodKind.week, PeriodKind.month, PeriodKind.year])
-                      PopupMenuItem(value: k, child: Text(k.label)),
-                  ],
-                ),
               ]),
+            ),
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                children: [
+                  for (final k in PeriodKind.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(k == PeriodKind.custom ? 'Période…' : k.label),
+                        selected: kind == k,
+                        onSelected: (_) => _choose(k),
+                      ),
+                    ),
+                ],
+              ),
             ),
             PeriodBar(
               period: period,
@@ -113,7 +164,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 controller: pager,
                 onPageChanged: (p) => setState(() => offset = p - _origin),
                 itemBuilder: (_, page) {
-                  final p = Period.containing(kind, DateTime.now(), monthStartDay: msd).shift(page - _origin);
+                  final p = _base(msd).shift(page - _origin);
                   return _HomePage(period: p, ring: ring, onRing: (t) => setState(() => ring = t), s: s);
                 },
               ),

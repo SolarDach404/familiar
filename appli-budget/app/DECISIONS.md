@@ -106,3 +106,6 @@ Chaque choix fait sans demander, avec sa raison. Le plus récent en bas.
   compte choisi dans Plus > Widget (réglage `widgetAccountId`, sinon favori, sinon
   premier). L'appli envoie le texte par le canal `budget/widget` à chaque changement.
   Le montant est visible même si l'appli est verrouillée (choix de Solar : voir le solde).
+- Accueil : puces Jour / Semaine / Mois / Année / Période… (dates au choix) au-dessus
+  de la période. Revenus et dépenses suivent ce choix. Le choix est retenu
+  (préférences `home_period_kind`, `home_period_custom`).
