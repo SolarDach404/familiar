@@ -10,6 +10,7 @@ import '../../data/providers.dart';
 import '../../theme/widgets/glass_card.dart';
 import '../categories/icon_catalog.dart';
 import '../common/widgets.dart';
+import '../reports/stats.dart' show openingBalanceNote;
 
 const _accountIcons = ['account_balance_wallet', 'account_balance', 'credit_card', 'payments', 'savings', 'wallet', 'public'];
 
@@ -176,7 +177,7 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, {Account? account}
         accountId: id,
         amount: start.abs(),
         day: dayKey(today()),
-        note: const Value('Solde de départ'),
+        note: const Value(openingBalanceNote),
       ));
     }
   } else {

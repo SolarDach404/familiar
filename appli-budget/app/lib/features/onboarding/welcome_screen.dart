@@ -9,6 +9,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../theme/widgets/glass_card.dart';
 import '../common/widgets.dart';
+import '../reports/stats.dart' show openingBalanceNote;
 
 /// Premier lancement : importer une sauvegarde AVANT de créer quoi que ce soit,
 /// ou démarrer avec les catégories modèles et un premier compte.
@@ -47,7 +48,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         accountId: id,
         amount: start.abs(),
         day: dayKey(today()),
-        note: const Value('Solde de départ'),
+        note: const Value(openingBalanceNote),
       ));
     }
     final n = ref.read(appSettingsProvider.notifier);

@@ -29,4 +29,15 @@ void main() {
     expect(s.byCategoryExpense.last.label, 'Sans catégorie');
     expect(s.byAccount.length, 2);
   });
+
+  test('le « Solde de départ » n\'est ni un revenu ni une dépense', () {
+    const eur = Account(id: 1, name: 'C', icon: 'w', color: 0, currency: 'EUR', includeInTotal: true,
+        archived: false, favorite: false, position: 0, note: '');
+    final now = DateTime(2025);
+    final tx = Txn(id: 1, type: TxType.income, accountId: 1, amount: 50000, day: '2025-01-01', note: openingBalanceNote,
+        status: TxStatus.paid, created: now, modified: now);
+    final s = computeStats([TxView(tx, eur, null)], const [], (c, _) => c);
+    expect(s.income, 0);
+    expect(s.byCategoryIncome, isEmpty);
+  });
 }

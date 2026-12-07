@@ -8,7 +8,8 @@ plugins {
 
 android {
     namespace = "fr.familiar.perso.budget"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 et androidx.core 1.19 exigent l'API 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -18,7 +18,7 @@ if [ ! -x $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager ]; then
 fi
 export PATH=/opt/flutter/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
 yes | sdkmanager --licenses >/dev/null || true
-sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+sdkmanager "platform-tools" "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" >/dev/null
 flutter config --no-analytics --android-sdk $ANDROID_HOME >/dev/null
 dart --disable-analytics >/dev/null 2>&1 || true
 flutter precache --android --web

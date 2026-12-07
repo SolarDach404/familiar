@@ -23,11 +23,24 @@ elif [[ -z "$AAPT2" ]]; then
 else
   perms="$("$AAPT2" dump permissions "$APK")"
   echo "$perms" | sed 's/^/   /'
-  if echo "$perms" | grep -q "android.permission.INTERNET"; then
+  if echo "$perms" | grep -c "android.permission.INTERNET" >/dev/null; then
     echo "ÉCHEC : l'APK offline demande INTERNET"
     fail=1
   else
     echo "OK : pas de permission INTERNET"
+  fi
+  manifest="$("$AAPT2" dump xmltree "$APK" --file AndroidManifest.xml)"
+  if echo "$manifest" | grep -c "allowBackup(0x01010280)=false" >/dev/null; then
+    echo "OK : allowBackup=false"
+  else
+    echo "ÉCHEC : allowBackup n'est pas à false"
+    fail=1
+  fi
+  if unzip -l "$APK" | grep -c "lib/arm64-v8a/libsqlite3mc.so" >/dev/null; then
+    echo "OK : SQLite chiffré (libsqlite3mc.so) embarqué"
+  else
+    echo "ÉCHEC : libsqlite3mc.so absent (base non chiffrée ?)"
+    fail=1
   fi
 fi
 
@@ -47,7 +60,7 @@ fi
 
 echo
 echo "== 3. Toutes les dépendances ($(echo "$packages" | wc -l) paquets)"
-awk '/^  [a-z0-9_]+:$/{name=$1; sub(":","",name)} /^    dependency:/{dep=$2} /^    version:/{v=$2; gsub("\"","",v); printf "   %-36s %-10s %s\n", name, v, dep}' pubspec.lock
+awk '/^  [a-z0-9_]+:$/{name=$1; sub(":","",name)} /^    dependency:/{dep=$0; sub(/^ *dependency: */,"",dep); gsub("\"","",dep)} /^    version:/{v=$2; gsub("\"","",v); printf "   %-36s %-10s %s\n", name, v, dep}' pubspec.lock
 
 echo
 if [[ $fail -ne 0 ]]; then

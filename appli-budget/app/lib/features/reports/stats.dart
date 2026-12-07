@@ -28,6 +28,11 @@ class Stats {
   int get net => income - expense;
 }
 
+/// Libellé des opérations « solde de départ » créées avec un nouveau compte.
+const openingBalanceNote = 'Solde de départ';
+
+bool isOpeningBalance(Txn t) => t.categoryId == null && t.note == openingBalanceNote;
+
 /// Regroupe [rows] (payées) par catégorie principale et par compte. [toMain] convertit (centimes, devise).
 Stats computeStats(List<TxView> rows, List<Category> categories, int Function(int cents, String currency) toMain) {
   final byId = {for (final c in categories) c.id: c};
@@ -35,6 +40,7 @@ Stats computeStats(List<TxView> rows, List<Category> categories, int Function(in
   var e = 0, i = 0;
   for (final v in rows) {
     if (v.tx.status != TxStatus.paid) continue;
+    if (isOpeningBalance(v.tx)) continue; // un solde de départ n'est ni un revenu ni une dépense
     final cents = toMain(v.tx.amount, v.account.currency);
     final cat = v.category;
     final top = cat == null ? null : (cat.parentId == null ? cat : (byId[cat.parentId] ?? cat));
