@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'briefing.dart';
 import 'palette.dart';
 
 /// Luminance relative WCAG 2.x d'une couleur (0 = noir, 1 = blanc).
@@ -54,6 +55,15 @@ Color readableOn(Color c, Color bg, {double min = 3.0, List<Color> also = const 
 /// La première couleur est l'accent ; les suivantes tournent sur le cercle
 /// chromatique par pas de 150° (bien séparées deux à deux).
 List<Color> chartPalette(FamiliarPalette p, {double min = 3.0, int count = 12}) {
+  // Briefing : ses propres couleurs, ajustées au fond (Porcelaine).
+  if (p.briefing != null && count <= kBriefingChartColors.length) {
+    final out = <Color>[];
+    for (final c in [p.acc, ...kBriefingChartColors.where((c) => c != p.briefing!.accent.primary)]) {
+      final r = readableOn(c, p.bg, min: min, also: [p.bg2]);
+      if (!out.contains(r)) out.add(r);
+      if (out.length == count) return out;
+    }
+  }
   final acc = HSLColor.fromColor(p.acc);
   final sat = p.id == 'contraste' ? 1.0 : 0.65;
   final light = p.isLight ? 0.42 : 0.62;

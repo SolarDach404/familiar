@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/kv_store.dart';
 import 'auto_theme.dart';
+import 'briefing.dart';
 import 'color_math.dart';
 import 'familiar_theme.dart';
 import 'palette.dart';
@@ -27,6 +28,7 @@ abstract final class ThemeKeys {
   static const veil = 'theme.veil';
   static const eco = 'theme.eco';
   static const auto = 'theme.auto';
+  static const look = 'theme.look';
 }
 
 /// État du module thème.
@@ -41,6 +43,7 @@ class ThemeSettings {
     this.eco = false,
     this.autoTheme = const AutoThemeConfig(),
     this.lastChangeAuto = false,
+    this.look = BriefingLook.nocturne,
   });
 
   /// Thème courant (`calm` … `contraste`, ou `perso`).
@@ -68,15 +71,18 @@ class ThemeSettings {
   /// (la transition dure alors `autoTheme.fade` secondes).
   final bool lastChangeAuto;
 
+  /// Style des thèmes Briefing (Nocturne, Plasma, Verre liquide…).
+  final BriefingLook look;
+
   bool get hasCustom => custom != null;
 
   /// Palette effective.
   FamiliarPalette get palette {
     if (themeId == kPersoThemeId && custom != null) return FamiliarPalette.custom(custom!);
-    return builtinPalette(themeId) ?? calmPalette;
+    return builtinPalette(themeId, look: look) ?? briefingPalette(BriefingAccent.champagne, look);
   }
 
-  /// Thèmes proposés (bouton « Thème suivant », menus) : les 9 intégrés,
+  /// Thèmes proposés (bouton « Thème suivant », menus) : les 16 intégrés,
   /// plus Perso s'il est défini.
   List<String> get themeIds => [for (final p in kBuiltinPalettes) p.id, if (hasCustom) kPersoThemeId];
 
@@ -103,6 +109,7 @@ class ThemeSettings {
     bool? eco,
     AutoThemeConfig? autoTheme,
     bool? lastChangeAuto,
+    BriefingLook? look,
   }) => ThemeSettings(
     themeId: themeId ?? this.themeId,
     custom: custom ?? this.custom,
@@ -112,6 +119,7 @@ class ThemeSettings {
     eco: eco ?? this.eco,
     autoTheme: autoTheme ?? this.autoTheme,
     lastChangeAuto: lastChangeAuto ?? false,
+    look: look ?? this.look,
   );
 }
 
@@ -163,6 +171,7 @@ class ThemeController extends Notifier<ThemeSettings> {
       veil: kv.getInt(ThemeKeys.veil, fallback: FamiliarTokens.defaultVeil).clamp(0, 100),
       eco: kv.getBool(ThemeKeys.eco),
       autoTheme: AutoThemeConfig.decode(kv.get(ThemeKeys.auto)),
+      look: BriefingLook.byName(kv.get(ThemeKeys.look)),
     );
     if (!s.themeIds.contains(s.themeId)) s = s.copyWith(themeId: kDefaultThemeId);
     // Au démarrage, le thème automatique s'applique sans fondu.
@@ -209,6 +218,14 @@ class ThemeController extends Notifier<ThemeSettings> {
   void setTheme(String id) {
     if (!state.themeIds.contains(id)) return;
     _applyTheme(id);
+  }
+
+  /// Style des thèmes Briefing. Si le thème courant n'est pas un thème
+  /// Briefing, passe aussi à Briefing Champagne pour voir le résultat.
+  void setLook(BriefingLook look) {
+    state = state.copyWith(look: look, themeId: isBriefingId(state.themeId) ? null : kDefaultThemeId);
+    unawaited(_kv.set(ThemeKeys.look, look.name));
+    unawaited(_kv.set(ThemeKeys.id, state.themeId));
   }
 
   /// Thème suivant dans la liste (Perso compris s'il est défini).

@@ -6,7 +6,8 @@ Dernière mise à jour : 2026-12-07.
 - Toutes les étapes 0 à 12 du `PLAN.md` sont faites : tests verts (`flutter test`), `flutter analyze` propre, `tool/privacy_check.sh` OK.
 - APK release `offline` et `online` signés (clé locale `android/budget-release.jks` + `android/key.properties`, hors Git).
 - Captures 9 thèmes × 4 écrans faites avec la démo web (données inventées).
-- Revue de code finale faite, corrections appliquées (DECISIONS 23-25). Captures : `captures/`.
+- Revue de code finale faite, corrections appliquées (DECISIONS 23-25). Captures : `captures/` (`captures-*.jpg` = thème Briefing, `captures-familiar-*.jpg` = anciens thèmes).
+- Thème Briefing ajouté et mis par défaut (DECISIONS 26).
 
 ## Reprendre
 1. `tool/install_toolchain.sh` (Flutter 3.50.2, SDK Android 36/37, build-tools 36) si le conteneur est neuf.

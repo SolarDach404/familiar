@@ -53,8 +53,18 @@ const Map<String, (List<String>, List<num>, bool)> expected = {
 };
 
 void main() {
-  test('9 thèmes intégrés, Calm en premier et par défaut', () {
-    expect(kBuiltinPalettes.map((p) => p.id), [
+  test('16 thèmes intégrés : 7 Briefing (Champagne par défaut) puis les 9 Familiar', () {
+    expect(kBuiltinPalettes.take(7).map((p) => p.id), [
+      'br-champagne',
+      'br-neon',
+      'br-emeraude',
+      'br-braise',
+      'br-ocean',
+      'br-amethyste',
+      'br-argent',
+    ]);
+    expect(kDefaultThemeId, 'br-champagne');
+    expect(kFamiliarPalettes.map((p) => p.id), [
       'calm',
       'nuit',
       'papier',
@@ -65,8 +75,7 @@ void main() {
       'rose',
       'contraste',
     ]);
-    expect(kDefaultThemeId, 'calm');
-    expect(kBuiltinPalettes.map((p) => p.label), [
+    expect(kFamiliarPalettes.map((p) => p.label), [
       'Calm',
       'Nuit',
       'Papier',

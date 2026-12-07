@@ -67,9 +67,14 @@ void main() {
     await tester.pumpWidget(_app(kv, const StyleScreen()));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Plasma'));
+    await tester.pumpAndSettle();
+    expect(kv.get('theme.look'), 'plasma');
+    await tester.ensureVisible(find.text('Thème suivant'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Thème suivant'));
     await tester.pumpAndSettle();
-    expect(kv.get('theme.id'), 'nuit');
+    expect(kv.get('theme.id'), 'br-neon');
     await tester.tap(find.text('Surprise me'));
     await tester.pumpAndSettle();
     expect(kv.get('theme.id'), 'perso');

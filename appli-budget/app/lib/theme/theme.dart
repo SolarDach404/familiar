@@ -3,6 +3,7 @@
 library;
 
 export 'auto_theme.dart';
+export 'briefing.dart';
 export 'color_math.dart';
 export 'contrast.dart';
 export 'familiar_theme.dart';

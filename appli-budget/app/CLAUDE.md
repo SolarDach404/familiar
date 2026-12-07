@@ -33,13 +33,13 @@ tool/fetch_web_sqlite.sh && flutter build web   # démo web (captures seulement)
 - État : Riverpod 3 (`Notifier`, `StreamProvider`, `.family`). Navigation : go_router (`lib/app.dart`).
 - Un dossier par fonction dans `lib/features/<fonction>/` ; logique testable dans des fonctions/classes sans widget.
 - Textes en français simple, tutoiement. Accessibilité : `semanticLabel`/`tooltip` sur les icônes seules, contraste AA (test `test/theme/contrast_test.dart`).
-- Couleurs : toujours via `Theme.of(context)` / `context.familiar` (jamais de couleur en dur) pour que les 10 thèmes marchent.
+- Couleurs : toujours via `Theme.of(context)` / `context.familiar` (jamais de couleur en dur) pour que tous les thèmes marchent (7 Briefing × 5 styles, 9 Familiar, Perso).
 - Tests d'abord pour la logique (argent, import, sauvegardes, planning).
 
 ## Comment faire…
 - **Ajouter une colonne/table** : modifier `lib/data/tables.dart`, monter `schemaVersion` dans `database.dart`, ajouter l'étape `fromNToN+1` dans `stepByStep`, puis `dart run drift_dev make-migrations` (exporte le schéma dans `drift_schemas/`, génère `test/drift/`), puis `dart run build_runner build`. Penser à `lib/features/backup/budget_backup.dart` (`backupTables`, `_specs`).
 - **Ajouter un écran** : widget dans `lib/features/<x>/`, route dans `lib/app.dart`, lien dans `lib/features/settings/settings_screen.dart`, ajouter la route au test `test/widget/app_smoke_test.dart`.
 - **Ajouter un réglage** : clé dans `AppSettings._keys` (`lib/data/providers.dart`) ; lecture `ref.watch(appSettingsProvider)['clé']`, écriture `ref.read(appSettingsProvider.notifier).set('clé', 'valeur')`.
-- **Ajouter un thème** : `lib/theme/themes/<nom>.dart` + `themes.dart` ; le test de contraste doit passer.
+- **Ajouter un thème** : `lib/theme/themes/<nom>.dart` + `themes.dart` ; le test de contraste doit passer. Accent ou style Briefing : `lib/theme/briefing.dart` (test `test/theme/briefing_test.dart`).
 - **Ajouter une icône de catégorie** : `lib/features/categories/icon_catalog.dart`. Correspondance avec l'ancienne appli : `lib/features/import_legacy/legacy_icons.dart`.
 - **Ajouter une dépendance** : vérifier sur pub.dev qu'elle n'embarque ni réseau ni pistage, puis relancer `tool/privacy_check.sh`.

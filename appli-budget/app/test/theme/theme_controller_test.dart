@@ -27,14 +27,38 @@ void main() {
     now = DateTime(2026, 12, 7, 12);
   });
 
-  test('par défaut : Calm, fond vagues noires, voile 25', () {
+  test('par défaut : Briefing Champagne Nocturne, fond aurora, voile 25', () {
     final c = make();
     final s = c.read(themeControllerProvider);
-    expect(s.themeId, 'calm');
+    expect(s.themeId, 'br-champagne');
+    expect(s.look, BriefingLook.nocturne);
     expect(s.veil, 25);
     expect(s.eco, isFalse);
-    expect(s.effectiveWallpaper!.asset, 'assets/wallpapers/vagues-noires.jpg');
+    expect(s.effectiveWallpaper, isNull);
+    expect(c.read(familiarPaletteProvider), briefingPalette(BriefingAccent.champagne));
+    // Calm garde son fond « vagues noires ».
+    c.read(themeControllerProvider.notifier).setTheme('calm');
+    expect(c.read(themeControllerProvider).effectiveWallpaper!.asset, 'assets/wallpapers/vagues-noires.jpg');
     expect(c.read(familiarPaletteProvider), calmPalette);
+  });
+
+  test('style Briefing : persiste, garde l’accent, ramène à Briefing depuis un thème Familiar', () {
+    final c = make();
+    final ctrl = c.read(themeControllerProvider.notifier);
+    ctrl.setTheme('br-neon');
+    ctrl.setLook(BriefingLook.plasma);
+    expect(c.read(themeControllerProvider).themeId, 'br-neon');
+    expect(
+      c.read(familiarPaletteProvider).briefing,
+      const BriefingStyle(accent: BriefingAccent.neon, look: BriefingLook.plasma),
+    );
+    expect(kv.get('theme.look'), 'plasma');
+    ctrl.setTheme('nuit');
+    ctrl.setLook(BriefingLook.porcelaine);
+    expect(c.read(themeControllerProvider).themeId, 'br-champagne');
+    expect(c.read(familiarPaletteProvider).isLight, isTrue);
+    final c2 = make();
+    expect(c2.read(themeControllerProvider).look, BriefingLook.porcelaine);
   });
 
   test('setTheme persiste ; fond animé hors Calm ; « aucun fond » respecté', () {
@@ -62,15 +86,32 @@ void main() {
     final c = make();
     final ctrl = c.read(themeControllerProvider.notifier);
     final seen = <String>[];
-    for (var i = 0; i < 9; i++) {
+    for (var i = 0; i < 16; i++) {
       ctrl.nextTheme();
       seen.add(c.read(themeControllerProvider).themeId);
     }
-    expect(seen, ['nuit', 'papier', 'braise', 'tty', 'ocean', 'foret', 'rose', 'contraste', 'calm']);
+    expect(seen, [
+      'br-neon',
+      'br-emeraude',
+      'br-braise',
+      'br-ocean',
+      'br-amethyste',
+      'br-argent', //
+      'calm',
+      'nuit',
+      'papier',
+      'braise',
+      'tty',
+      'ocean',
+      'foret',
+      'rose',
+      'contraste',
+      'br-champagne',
+    ]);
     ctrl.setCustom(nuitPalette.hexes);
     expect(c.read(themeControllerProvider).themeId, 'perso');
     ctrl.nextTheme();
-    expect(c.read(themeControllerProvider).themeId, 'calm');
+    expect(c.read(themeControllerProvider).themeId, 'br-champagne');
     ctrl.setTheme('contraste');
     ctrl.nextTheme();
     expect(c.read(themeControllerProvider).themeId, 'perso');

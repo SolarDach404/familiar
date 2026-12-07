@@ -35,7 +35,7 @@ drift_schemas/         schémas exportés (v1, v2) pour les tests de migration
 ## Flux importants
 - **Import .mmbackup** : `readMmBackup` (cherche `PK\x03\x04`, dézippe en mémoire, écrit `MyFinance.db` dans un dossier temporaire, ouvre en lecture seule, supprime toujours le dossier) → aperçu → `importMmBackup` (une transaction, blocage si écart de solde sauf forçage).
 - **Sauvegarde .budgetbackup** : ZIP `manifest.json` (+ SHA-256) et `data.json` (ou `data.json.enc` AES-256-GCM, PBKDF2 600k). Restauration = lecture + vérification + aperçu, sauvegarde de sécurité, remplacement en une transaction.
-- **Thème** : `themeControllerProvider` (persisté dans `settings`) → `familiarThemeDataProvider` → `MaterialApp.theme` ; `FamiliarBackground` dessine fond + voile + 3 lueurs.
+- **Thème** : `themeControllerProvider` (persisté dans `settings`) → `familiarThemeDataProvider` → `MaterialApp.theme` ; `FamiliarBackground` dessine fond + voile + 3 lueurs. Thèmes Briefing (`lib/theme/briefing.dart`) : palette avec un champ `briefing` (accent + style) ; `GlassCard` applique alors la recette des cartes Briefing.
 - **Verrouillage** : `LockGate` enveloppe toute l'appli ; PIN haché PBKDF2 ; `FLAG_SECURE` via le canal `budget/secure` (MainActivity).
 
 ## Dépendances (toutes locales, aucune ne contacte Internet sauf `http` dans la version online)

@@ -16,6 +16,7 @@ import 'data/providers.dart';
 import 'data/repository.dart';
 import 'features/backup/backup_screen.dart';
 import 'features/recurring/notifications.dart';
+import 'theme/briefing.dart';
 import 'theme/theme_controller.dart';
 
 Future<void> main() async {
@@ -91,9 +92,11 @@ Future<void> _scheduleRecurringReminders(ProviderContainer c) async {
   }
 }
 
-/// Démo web : `?theme=nuit&route=/reports` (pour les captures automatiques).
+/// Démo web : `?theme=br-neon&look=plasma&route=/reports` (pour les captures automatiques).
 void _applyDemoQuery(ProviderContainer c) {
   final q = Uri.base.queryParameters;
+  final look = q['look'];
+  if (look != null) c.read(themeControllerProvider.notifier).setLook(BriefingLook.byName(look));
   final theme = q['theme'];
   if (theme != null) c.read(themeControllerProvider.notifier).setTheme(theme);
   final route = q['route'];

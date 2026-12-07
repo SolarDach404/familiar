@@ -34,7 +34,7 @@ class FamiliarBackground extends ConsumerWidget {
       back = _WallpaperLayer(wallpaper: wp, veil: veil / 100, bg: ext.bg);
     } else {
       final animate = !ext.eco && !MediaQuery.disableAnimationsOf(context);
-      back = GlowBackground(bg: ext.bg, glows: ext.glows, animate: animate);
+      back = GlowBackground(bg: ext.bg, glows: ext.glows, glowAlpha: ext.glowAlpha, animate: animate);
     }
     return Stack(
       fit: StackFit.expand,
@@ -89,10 +89,19 @@ class _WallpaperLayer extends ConsumerWidget {
 /// (`x = W·(.5 + .4·sin(t·.07 + i·2.1))`, `y = H·(.5 + .4·cos(t·.05 + i·1.7))`,
 /// `r = max(W, H)·.6`, opacité .6). 30 images/s au plus.
 class GlowBackground extends StatefulWidget {
-  const GlowBackground({super.key, required this.bg, required this.glows, this.animate = true});
+  const GlowBackground({
+    super.key,
+    required this.bg,
+    required this.glows,
+    this.glowAlpha = FamiliarTokens.glowAlpha,
+    this.animate = true,
+  });
 
   final Color bg;
   final List<Color> glows;
+
+  /// Opacité des halos (0,6 pour Familiar, selon « aurora » pour Briefing).
+  final double glowAlpha;
   final bool animate;
 
   @override
@@ -143,7 +152,7 @@ class _GlowBackgroundState extends State<GlowBackground> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: GlowPainter(time: _time, bg: widget.bg, glows: widget.glows),
+      painter: GlowPainter(time: _time, bg: widget.bg, glows: widget.glows, glowAlpha: widget.glowAlpha),
       child: const SizedBox.expand(),
     );
   }
@@ -151,11 +160,13 @@ class _GlowBackgroundState extends State<GlowBackground> with SingleTickerProvid
 
 /// Peintre du fond génératif (port du « ticker » de app.js).
 class GlowPainter extends CustomPainter {
-  GlowPainter({required this.time, required this.bg, required this.glows}) : super(repaint: time);
+  GlowPainter({required this.time, required this.bg, required this.glows, this.glowAlpha = FamiliarTokens.glowAlpha})
+    : super(repaint: time);
 
   final ValueListenable<double> time;
   final Color bg;
   final List<Color> glows;
+  final double glowAlpha;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -170,7 +181,7 @@ class GlowPainter extends CustomPainter {
       if (r <= 0) continue;
       final shader = RadialGradient(
         colors: [
-          c.withValues(alpha: c.a * FamiliarTokens.glowAlpha),
+          c.withValues(alpha: c.a * glowAlpha),
           c.withValues(alpha: 0),
         ],
       ).createShader(Rect.fromCircle(center: Offset(x, y), radius: r));
@@ -180,5 +191,8 @@ class GlowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(GlowPainter oldDelegate) =>
-      oldDelegate.bg != bg || !listEquals(oldDelegate.glows, glows) || oldDelegate.time != time;
+      oldDelegate.bg != bg ||
+      oldDelegate.glowAlpha != glowAlpha ||
+      !listEquals(oldDelegate.glows, glows) ||
+      oldDelegate.time != time;
 }

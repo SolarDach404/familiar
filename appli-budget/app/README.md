@@ -51,8 +51,13 @@ Tu peux réimporter plus tard une sauvegarde plus récente : rien ne sera en dou
 
 ## 4. Changer de thème
 
-- **Vite** : l'icône palette en haut passe au thème suivant.
-- **Galerie** : *Plus → Galerie de thèmes* — les 9 thèmes du dashboard Familiar Perso (Calm, Nuit, Papier, Braise, TTY, Océan, Forêt, Rose, Contraste).
+Par défaut, l'appli a le look de ton appli **Briefing** : fond sombre avec des lueurs (« aurora »), cartes en verre avec un liseré lumineux, accent Champagne.
+
+- **Thème Briefing** : *Plus → Éditeur de style* :
+  - 7 accents : Champagne, Néon, Émeraude, Braise, Océan, Améthyste, Argent ;
+  - 5 styles : Nocturne (par défaut), Plasma (lueurs fortes), Verre liquide, Neumorphisme (ombres douces), Porcelaine (clair).
+- **Vite** : l'icône palette en haut passe au thème suivant (les 7 Briefing, puis les 9 Familiar).
+- **Galerie** : *Plus → Galerie de thèmes* — tous les éléments dans le thème choisi. Les 9 thèmes du dashboard Familiar Perso (Calm, Nuit, Papier, Braise, TTY, Océan, Forêt, Rose, Contraste) restent disponibles.
 - **Éditeur de style** : *Plus → Éditeur de style* :
   - 8 couleurs à choisir, ou *Surprise me* ;
   - **code FD-** : copie le code de ton dashboard et colle-le ici (et inversement) pour avoir les mêmes couleurs ;

@@ -2,6 +2,7 @@ import 'dart:ui' as ui show FontFeature, lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'briefing.dart';
 import 'contrast.dart';
 import 'palette.dart';
 import 'tokens.dart';
@@ -29,6 +30,7 @@ class FamiliarExt extends ThemeExtension<FamiliarExt> {
     required this.negative,
     required this.mono,
     required this.eco,
+    this.briefing,
   });
 
   factory FamiliarExt.fromPalette(FamiliarPalette p, {bool eco = false}) => FamiliarExt(
@@ -47,10 +49,11 @@ class FamiliarExt extends ThemeExtension<FamiliarExt> {
     w1: p.w1,
     w2: p.w2,
     w3: p.w3,
-    positive: readableOn(_green, p.bg2, min: 4.5, also: [p.bg]),
-    negative: readableOn(_red, p.bg2, min: 4.5, also: [p.bg]),
+    positive: readableOn(p.briefing != null ? BriefingInk.ok : _green, p.bg2, min: 4.5, also: [p.bg]),
+    negative: readableOn(p.briefing != null ? BriefingInk.danger : _red, p.bg2, min: 4.5, also: [p.bg]),
     mono: p.mono,
     eco: eco,
+    briefing: p.briefing,
   );
 
   // Teintes de base des montants (ajustées au thème par readableOn).
@@ -83,7 +86,17 @@ class FamiliarExt extends ThemeExtension<FamiliarExt> {
   /// Mode économie : pas de flou ni d'animation.
   final bool eco;
 
+  /// Thème Briefing (cartes en verre à liseré dégradé, fond aurora,
+  /// titres lumineux), ou `null` pour un thème Familiar.
+  final BriefingStyle? briefing;
+
   List<Color> get glows => [w1, w2, w3];
+
+  /// Rayon des cartes : 24 en Briefing, 22 sinon.
+  double get cardRadius => briefing != null ? BriefingStyle.cardRadius : FamiliarTokens.radiusCard;
+
+  /// Opacité des halos du fond : selon la force « aurora » en Briefing.
+  double get glowAlpha => briefing == null ? FamiliarTokens.glowAlpha : (.38 * briefing!.look.aurora).clamp(0.0, .9);
 
   /// Style à chiffres tabulaires pour les montants (colonnes alignées).
   TextStyle money([TextStyle? style]) =>
@@ -113,6 +126,7 @@ class FamiliarExt extends ThemeExtension<FamiliarExt> {
     negative: negative,
     mono: mono,
     eco: eco ?? this.eco,
+    briefing: briefing,
   );
 
   @override
@@ -141,6 +155,7 @@ class FamiliarExt extends ThemeExtension<FamiliarExt> {
       negative: c(negative, other.negative),
       mono: o.mono,
       eco: o.eco,
+      briefing: o.briefing,
     );
   }
 }
@@ -203,10 +218,7 @@ ThemeData buildFamiliarTheme(FamiliarPalette p, {bool eco = false}) {
 
   const pill = StadiumBorder();
   final fieldRadius = BorderRadius.circular(FamiliarTokens.radiusField);
-  final cardShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(FamiliarTokens.radiusCard),
-    side: borderSide,
-  );
+  final cardShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(ext.cardRadius), side: borderSide);
   final mono = p.mono;
   final base = ThemeData(
     useMaterial3: true,
@@ -215,7 +227,22 @@ ThemeData buildFamiliarTheme(FamiliarPalette p, {bool eco = false}) {
     fontFamily: mono ? FamiliarTokens.monoFamily : FamiliarTokens.textFamily,
     fontFamilyFallback: mono ? FamiliarTokens.monoFallback : null,
   );
-  final text = base.textTheme.apply(bodyColor: p.ink, displayColor: p.ink);
+  var text = base.textTheme.apply(bodyColor: p.ink, displayColor: p.ink);
+  // Briefing : titres lumineux (ombre de texte couleur accent, opacité .75 × halo).
+  final halo = p.briefing?.look.halo ?? 0;
+  if (halo > 0) {
+    final glow = [Shadow(color: p.acc.withValues(alpha: (.75 * halo).clamp(0.0, 1.0) * .6), blurRadius: 18)];
+    TextStyle? g(TextStyle? s) => s?.copyWith(shadows: glow);
+    text = text.copyWith(
+      displayLarge: g(text.displayLarge),
+      displayMedium: g(text.displayMedium),
+      displaySmall: g(text.displaySmall),
+      headlineLarge: g(text.headlineLarge),
+      headlineMedium: g(text.headlineMedium),
+      headlineSmall: g(text.headlineSmall),
+      titleLarge: g(text.titleLarge),
+    );
+  }
 
   return base.copyWith(
     textTheme: text,
@@ -336,9 +363,7 @@ ThemeData buildFamiliarTheme(FamiliarPalette p, {bool eco = false}) {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.bg2,
       surfaceTintColor: const Color(0x00000000),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(FamiliarTokens.radiusCard)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(ext.cardRadius))),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: p.ink,

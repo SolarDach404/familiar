@@ -21,7 +21,12 @@ const List<String> _tokenLabels = [
   'Halo 3',
 ];
 
-String _themeLabel(String id) => id == kPersoThemeId ? 'Perso' : (builtinPalette(id)?.label ?? id);
+String _themeLabel(String id) {
+  if (id == kPersoThemeId) return 'Perso';
+  final p = builtinPalette(id);
+  if (p == null) return id;
+  return p.briefing != null ? 'Briefing ${p.label}' : p.label;
+}
 
 String _fr(double v) => (v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1)).replaceAll('.', ',');
 
@@ -111,10 +116,41 @@ class _ThemeSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(themeControllerProvider);
     final ctrl = ref.read(themeControllerProvider.notifier);
-    final palettes = [...kBuiltinPalettes, if (s.custom != null) FamiliarPalette.custom(s.custom!)];
+    final t = Theme.of(context).textTheme;
+    final ext = FamiliarExt.of(context);
+    final palettes = [...kFamiliarPalettes, if (s.custom != null) FamiliarPalette.custom(s.custom!)];
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: FamiliarTokens.space2),
+      child: Text(text, style: t.labelLarge?.copyWith(color: ext.mute)),
+    );
     return _Section(
       title: 'Thème',
       children: [
+        label('Briefing — accent'),
+        Wrap(
+          spacing: FamiliarTokens.space2,
+          runSpacing: FamiliarTokens.space2,
+          children: [
+            for (final pal in briefingPalettes(s.look))
+              _Swatch(palette: pal, selected: pal.id == s.themeId, onTap: () => ctrl.setTheme(pal.id)),
+          ],
+        ),
+        const SizedBox(height: FamiliarTokens.space3),
+        label('Briefing — style'),
+        Wrap(
+          spacing: FamiliarTokens.space2,
+          runSpacing: FamiliarTokens.space2,
+          children: [
+            for (final l in BriefingLook.values)
+              ChoiceChip(
+                label: Text(l.label),
+                selected: l == s.look && isBriefingId(s.themeId),
+                onSelected: (_) => ctrl.setLook(l),
+              ),
+          ],
+        ),
+        const SizedBox(height: FamiliarTokens.space4),
+        label('Familiar Perso'),
         Wrap(
           spacing: FamiliarTokens.space2,
           runSpacing: FamiliarTokens.space2,

@@ -1,5 +1,6 @@
 import 'dart:ui' show Color;
 
+import 'briefing.dart';
 import 'color_math.dart';
 
 /// Les 8 jetons de couleur d'un thème, dans l'ordre du tableau de bord
@@ -30,6 +31,7 @@ class FamiliarPalette {
     this.glassSaturation = 1.3,
     this.cardBorderWidth = 1,
     this.cardBorderColor,
+    this.briefing,
   });
 
   /// Identifiant stable (`calm`, `nuit`, …, `perso`).
@@ -60,6 +62,9 @@ class FamiliarPalette {
 
   /// Couleur imposée de la bordure (sinon ink à 12 %).
   final Color? cardBorderColor;
+
+  /// Thème Briefing : recette des cartes, du fond et des titres (sinon `null`).
+  final BriefingStyle? briefing;
 
   /// Les 8 couleurs dans l'ordre des jetons.
   List<Color> get colors => [bg, bg2, ink, mute, acc, w1, w2, w3];
@@ -100,10 +105,11 @@ class FamiliarPalette {
       other.mono == mono &&
       other.glassBlur == glassBlur &&
       other.glassSaturation == glassSaturation &&
+      other.briefing == briefing &&
       _sameColors(other.colors, colors);
 
   @override
-  int get hashCode => Object.hash(id, Object.hashAll(colors), glass, mono);
+  int get hashCode => Object.hash(id, Object.hashAll(colors), glass, mono, briefing);
 
   static bool _sameColors(List<Color> a, List<Color> b) {
     for (var i = 0; i < a.length; i++) {
