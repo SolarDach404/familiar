@@ -1,0 +1,259 @@
+{
+  "source": {
+    "dbUserVersion": 35,
+    "meta": {
+      "version": 1,
+      "hash": "fake"
+    }
+  },
+  "defaultCurrency": "EUR",
+  "accounts": [
+    {
+      "uid": "main",
+      "title": "Compte courant",
+      "icon": "cards",
+      "color": 4288394894,
+      "currencyCode": "EUR",
+      "comment": "",
+      "ignoreInBalance": 0,
+      "isActive": 1,
+      "isArchived": 0,
+      "isFavorite": 0,
+      "position": 1,
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z"
+    },
+    {
+      "uid": "acc-livret",
+      "title": "Épargne",
+      "icon": "bank",
+      "color": 4294325557,
+      "currencyCode": "EUR",
+      "comment": "",
+      "ignoreInBalance": 1,
+      "isActive": 1,
+      "isArchived": 0,
+      "isFavorite": 0,
+      "position": 2,
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z"
+    },
+    {
+      "uid": "acc-usd",
+      "title": "Voyage",
+      "icon": "cash",
+      "color": 4281235663,
+      "currencyCode": "USD",
+      "comment": "",
+      "ignoreInBalance": 1,
+      "isActive": 1,
+      "isArchived": 0,
+      "isFavorite": 0,
+      "position": 3,
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z"
+    }
+  ],
+  "categories": [
+    {
+      "uid": "cat-courses",
+      "title": "",
+      "type": "Expense",
+      "icon": "products",
+      "color": 4284985157,
+      "limitAmount": 0,
+      "position": 1,
+      "isArchived": 0,
+      "useCount": 0,
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "isDefault": true,
+      "displayTitle": "Courses"
+    },
+    {
+      "uid": "cat-repas",
+      "title": "Repas",
+      "type": "Expense",
+      "icon": "pot",
+      "color": 4284985157,
+      "limitAmount": 15000,
+      "position": 2,
+      "isArchived": 0,
+      "useCount": 0,
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "isDefault": false,
+      "displayTitle": "Repas"
+    },
+    {
+      "uid": "cat-salaire",
+      "title": "",
+      "type": "Income",
+      "icon": "prepaid",
+      "color": 4284985157,
+      "limitAmount": 0,
+      "position": 1,
+      "isArchived": 0,
+      "useCount": 0,
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "isDefault": true,
+      "displayTitle": "Salaire"
+    }
+  ],
+  "transactions": [
+    {
+      "uid": "t1",
+      "type": "Income",
+      "amountInAccountCurrency": 120000,
+      "accountCurrencyCode": "EUR",
+      "amountInRealCurrency": null,
+      "realCurrencyCode": null,
+      "amountInDefaultCurrency": 120000,
+      "date": "2025-01-01",
+      "comment": "Salaire janvier",
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "accountUid": "main",
+      "categoryUid": "cat-salaire"
+    },
+    {
+      "uid": "t2",
+      "type": "Expense",
+      "amountInAccountCurrency": 4550,
+      "accountCurrencyCode": "EUR",
+      "amountInRealCurrency": null,
+      "realCurrencyCode": null,
+      "amountInDefaultCurrency": 4550,
+      "date": "2025-01-03",
+      "comment": "Supermarché\n+ boulangerie",
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "accountUid": "main",
+      "categoryUid": "cat-courses"
+    },
+    {
+      "uid": "t3",
+      "type": "Expense",
+      "amountInAccountCurrency": 1290,
+      "accountCurrencyCode": "EUR",
+      "amountInRealCurrency": null,
+      "realCurrencyCode": null,
+      "amountInDefaultCurrency": 1290,
+      "date": "2025-01-04",
+      "comment": "Midi",
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "accountUid": "main",
+      "categoryUid": "cat-repas"
+    },
+    {
+      "uid": "t5",
+      "type": "Expense",
+      "amountInAccountCurrency": 500,
+      "accountCurrencyCode": "EUR",
+      "amountInRealCurrency": null,
+      "realCurrencyCode": null,
+      "amountInDefaultCurrency": 500,
+      "date": "2025-01-06",
+      "comment": "Sans catégorie",
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "accountUid": "main",
+      "categoryUid": null
+    },
+    {
+      "uid": "t6",
+      "type": "Expense",
+      "amountInAccountCurrency": 2000,
+      "accountCurrencyCode": "USD",
+      "amountInRealCurrency": null,
+      "realCurrencyCode": null,
+      "amountInDefaultCurrency": 2000,
+      "date": "2025-01-07",
+      "comment": "Taxi NYC",
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "accountUid": "acc-usd",
+      "categoryUid": "cat-repas"
+    }
+  ],
+  "transfers": [
+    {
+      "uid": "tr1",
+      "fromAmount": 30000,
+      "fromCurrencyCode": "EUR",
+      "toAmount": 30000,
+      "toCurrencyCode": "EUR",
+      "date": "2025-01-10",
+      "comment": "",
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "fromAccountUid": "main",
+      "toAccountUid": "acc-livret"
+    },
+    {
+      "uid": "tr2",
+      "fromAmount": 10000,
+      "fromCurrencyCode": "EUR",
+      "toAmount": 10800,
+      "toCurrencyCode": "USD",
+      "date": "2025-01-11",
+      "comment": "",
+      "created": "2025-01-01T10:00:00.000Z",
+      "modified": "2025-01-01T10:00:00.000Z",
+      "fromAccountUid": "main",
+      "toAccountUid": "acc-usd"
+    }
+  ],
+  "reminders": [
+    {
+      "uid": "r1",
+      "title": "Loyer",
+      "text": "Payer le loyer",
+      "period": "Month",
+      "customPeriodData": null,
+      "transactionType": "Expense",
+      "startDate": "2025-01-05",
+      "endDate": null,
+      "time": "9:0",
+      "amount": 65000,
+      "enabled": 1,
+      "addAutomatically": 1,
+      "remindingType": "regularPayment",
+      "standardUid": null
+    }
+  ],
+  "rates": [
+    {
+      "fromCurrencyCode": "EUR",
+      "toCurrencyCode": "USD",
+      "value": 1.08,
+      "modified": "2025-01-01T10:00:00.000Z"
+    }
+  ],
+  "balanceCheck": [
+    {
+      "accountUid": "main",
+      "title": "Compte courant",
+      "computed": 73660,
+      "stored": 73660,
+      "ok": true
+    },
+    {
+      "accountUid": "acc-livret",
+      "title": "Épargne",
+      "computed": 30000,
+      "stored": 30000,
+      "ok": true
+    },
+    {
+      "accountUid": "acc-usd",
+      "title": "Voyage",
+      "computed": 8800,
+      "stored": 8800,
+      "ok": true
+    }
+  ],
+  "warnings": []
+}
