@@ -29,6 +29,12 @@ Future<void> seedDemo(AppDatabase db) async {
 
   final now = DateTime.now();
   final rnd = Random(42);
+  // Retrait d'espèces au début de chaque mois (sinon solde « Espèces » négatif).
+  for (var m = 2; m >= 0; m--) {
+    await db.into(db.transfers).insert(TransfersCompanion.insert(
+        fromAccountId: courant, toAccountId: cash, fromAmount: 8000, toAmount: 8000, fromCurrency: 'EUR', toCurrency: 'EUR',
+        date: DateTime(now.year, now.month - m, 1)));
+  }
   for (var m = 2; m >= 0; m--) {
     DateTime day(int d) => DateTime(now.year, now.month - m, d);
     final lim = m == 0 ? now.day : 28;
