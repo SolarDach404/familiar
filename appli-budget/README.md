@@ -2,6 +2,7 @@
 
 | Fichier | Rôle |
 |---|---|
+| `PROMPT_FINAL.md` | **À donner à Claude Code : il construit tout seul** (catégories, thèmes du dashboard, APK) |
 | `PROMPT_COMPLET.md` | **Prompt autonome à copier-coller** (contient tout, format inclus) |
 | `PROMPT.md` | Version courte qui renvoie aux fichiers du dossier |
 | `SPEC_IMPORT_MMBACKUP.md` | Format de la sauvegarde `.mmbackup` de l'ancienne appli |
