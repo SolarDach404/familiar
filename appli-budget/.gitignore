@@ -1,0 +1,5 @@
+# Vraies sauvegardes = données personnelles
+*.mmbackup
+!reference/fixtures/*.mmbackup
+*.json.out
+__pycache__/
