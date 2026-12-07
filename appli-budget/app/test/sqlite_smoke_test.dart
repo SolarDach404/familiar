@@ -6,6 +6,6 @@ void main() {
     final db = sqlite3.openInMemory();
     final r = db.select('PRAGMA cipher');
     expect(r.first.values.first, isNotNull);
-    db.dispose();
+    db.close();
   });
 }
