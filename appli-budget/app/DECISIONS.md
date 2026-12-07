@@ -92,3 +92,11 @@ Chaque choix fait sans demander, avec sa raison. Le plus récent en bas.
   (accent rouge de Calm).
 - TTY : police monospace du téléphone (pas de police téléchargée). Sur la démo web,
   pas de police mono disponible hors ligne : rendu normal.
+
+## Relecture du 2026-12-07 (bugs corrigés)
+- Dates : jamais `add(Duration(days: n))` sur une date locale (jour de 23 h ou 25 h au
+  changement d'heure). Utiliser `addDays` et `daysBetween` de `core/period.dart`.
+- Prévision et courbe du solde : comptes archivés exclus, comme le total de l'accueil.
+- Sous-catégorie : le parent doit être du même type (aussi à la modification).
+- Récurrence : changer la date d'une récurrence change aussi son jour de référence.
+- Montant saisi de plus de 13 chiffres : refusé (null) au lieu de planter.

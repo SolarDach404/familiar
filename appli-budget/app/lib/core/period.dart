@@ -14,6 +14,16 @@ extension PeriodKindLabel on PeriodKind {
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// Lendemain (ou [n] jours plus tard) à minuit. Ne pas utiliser
+/// `add(Duration(days: 1))` : au changement d'heure, un jour dure 23 h ou 25 h.
+DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+
+/// Nombre de jours entre deux dates, sans erreur au changement d'heure.
+int daysBetween(DateTime a, DateTime b) =>
+    DateTime.utc(b.year, b.month, b.day)
+        .difference(DateTime.utc(a.year, a.month, a.day))
+        .inDays;
+
 /// Intervalle [start ; end[ en dates locales.
 class Period {
   const Period(this.kind, this.start, this.end, {this.monthStartDay = 1});
@@ -50,7 +60,7 @@ class Period {
   factory Period.range(DateTime from, DateTime toInclusive) => Period(
       PeriodKind.custom,
       dateOnly(from),
-      dateOnly(toInclusive).add(const Duration(days: 1)));
+      addDays(dateOnly(toInclusive), 1));
 
   /// Période décalée de [n] crans (n peut être négatif ou futur).
   Period shift(int n) {
@@ -68,7 +78,7 @@ class Period {
       case PeriodKind.year:
         return Period(kind, DateTime(start.year + n), DateTime(start.year + n + 1));
       case PeriodKind.custom:
-        final days = end.difference(start).inDays;
+        final days = daysBetween(start, end);
         final s = DateTime(start.year, start.month, start.day + days * n);
         return Period(kind, s, DateTime(s.year, s.month, s.day + days));
     }
@@ -80,7 +90,7 @@ class Period {
 
   DateTime get lastDay => DateTime(end.year, end.month, end.day - 1);
 
-  int get days => end.difference(start).inDays;
+  int get days => daysBetween(start, end);
 
   String get label {
     switch (kind) {

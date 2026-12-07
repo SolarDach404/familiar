@@ -86,6 +86,9 @@ int? parseCents(String input) {
   final intPart = (m.group(1) ?? '').replaceAll(RegExp(r'[.,]'), '');
   final frac = (m.group(2) ?? '').padRight(2, '0');
   if (intPart.isEmpty && (m.group(2) ?? '').isEmpty) return null;
+  // Au-delà de 13 chiffres (mille milliards), ce n'est pas un vrai montant :
+  // on refuse au lieu de planter ou de déborder.
+  if (intPart.length > 13) return null;
   final v = int.parse(intPart.isEmpty ? '0' : intPart) * 100 + int.parse(frac);
   return neg ? -v : v;
 }

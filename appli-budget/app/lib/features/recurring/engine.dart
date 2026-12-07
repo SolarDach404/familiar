@@ -79,7 +79,8 @@ Future<int> forecastBalance(Repo repo, DateTime until) async {
   final rates = await repo.rateTable();
   final accs = {
     for (final a in await repo.accounts(includeArchived: true))
-      if (a.includeInTotal) a.id: a
+      // Comme grandTotal : comptes archivés exclus.
+      if (a.includeInTotal && !a.archived) a.id: a
   };
   int conv(int accountId, int v) {
     final a = accs[accountId];
@@ -93,14 +94,14 @@ Future<int> forecastBalance(Repo repo, DateTime until) async {
     if (accs.containsKey(b.account.id)) total += conv(b.account.id, b.balance);
   }
   final planned = await (db.select(db.transactions)
-        ..where((t) => t.status.equalsValue(TxStatus.planned) & t.date.isSmallerThanValue(end.add(const Duration(days: 1)))))
+        ..where((t) => t.status.equalsValue(TxStatus.planned) & t.date.isSmallerThanValue(addDays(end, 1))))
       .get();
   for (final t in planned) {
     total += conv(t.accountId, t.type == TxType.income ? t.amount : -t.amount);
   }
   final rules = await (db.select(db.recurringRules)..where((r) => r.active.equals(true))).get();
   for (final r in rules) {
-    final n = occurrences(r, today.add(const Duration(days: 1)), end).length;
+    final n = occurrences(r, addDays(today, 1), end).length;
     total += n * conv(r.accountId, r.type == TxType.income ? r.amount : -r.amount);
   }
   return total;

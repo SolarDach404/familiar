@@ -278,7 +278,9 @@ class _RuleEditorState extends ConsumerState<_RuleEditor> {
       note: Value(note.text.trim()),
       frequency: Value(freq),
       interval: Value(interval),
-      startDate: Value(r?.startDate ?? start),
+      // Date modifiée : elle devient la nouvelle référence (« tous les 15 »
+      // au lieu de l'ancien « tous les 31 »).
+      startDate: Value(r == null || start != r!.nextDate ? start : r!.startDate),
       endDate: Value(end),
       hour: Value(time.hour),
       minute: Value(time.minute),

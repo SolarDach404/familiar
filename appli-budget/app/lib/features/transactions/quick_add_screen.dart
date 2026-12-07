@@ -405,7 +405,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   String _dateLabel() {
     final today = dateOnly(DateTime.now());
     if (date == today) return "Aujourd'hui";
-    if (date == today.subtract(const Duration(days: 1))) return 'Hier';
+    if (date == addDays(today, -1)) return 'Hier';
     return formatShortDate(date);
   }
 }

@@ -220,6 +220,9 @@ class Repo {
         throw ArgumentError('Un seul niveau de sous-catégories');
       }
       if (parent.id == id) throw ArgumentError('Parent invalide');
+      final self = await category(id);
+      final type = c.type.present ? c.type.value : self?.type;
+      if (parent.type != type) throw ArgumentError('Type différent du parent');
     }
     await (db.update(db.categories)..where((x) => x.id.equals(id))).write(c);
   }
@@ -461,8 +464,9 @@ class Repo {
       {bool withPlanned = false}) async {
     final rates = await rateTable();
     final accs = {
+      // Comme grandTotal : comptes archivés exclus.
       for (final a in await accounts(includeArchived: true))
-        if (a.includeInTotal) a.id: a
+        if (a.includeInTotal && !a.archived) a.id: a
     };
     final deltas = <DateTime, int>{};
     var start = 0;
