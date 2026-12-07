@@ -66,8 +66,9 @@ class BriefingStyle extends ThemeExtension<BriefingStyle> {
           : Colors.white;
 
   /// Surface « opaque » équivalente d'une carte (pour les calculs de contraste).
-  Color get cardSurface => composite(
-      sheen.withValues(alpha: dark ? 0.06 * look.glass : 0.55), bg);
+  Color get cardSurface => dark
+      ? composite(Colors.white.withValues(alpha: 0.06 * look.glass), bg)
+      : composite(Colors.white.withValues(alpha: 0.55), bg);
 
   /// Couleur lisible pour une catégorie dans un graphique.
   Color readable(Color c) => ensureContrast(c, bg, minRatio: 3.0);

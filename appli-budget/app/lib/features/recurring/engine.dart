@@ -4,9 +4,12 @@ import '../../core/period.dart';
 import '../../data/db.dart';
 import '../../data/repo.dart';
 
-/// Date suivante d'une récurrence.
-DateTime nextOccurrence(DateTime d, Frequency f, int interval) {
+/// Date suivante d'une récurrence. [anchorDay] est le jour voulu du mois
+/// (celui de la date de début) : un « tous les 31 » revient au 31 en mars
+/// après être passé au 28 en février.
+DateTime nextOccurrence(DateTime d, Frequency f, int interval, {int? anchorDay}) {
   final n = interval < 1 ? 1 : interval;
+  final want = anchorDay ?? d.day;
   switch (f) {
     case Frequency.day:
       return DateTime(d.year, d.month, d.day + n);
@@ -16,10 +19,10 @@ DateTime nextOccurrence(DateTime d, Frequency f, int interval) {
       // Le 31 devient le dernier jour du mois quand il n'existe pas.
       final target = DateTime(d.year, d.month + n, 1);
       final last = DateTime(target.year, target.month + 1, 0).day;
-      return DateTime(target.year, target.month, d.day > last ? last : d.day);
+      return DateTime(target.year, target.month, want > last ? last : want);
     case Frequency.year:
       final last = DateTime(d.year + n, d.month + 1, 0).day;
-      return DateTime(d.year + n, d.month, d.day > last ? last : d.day);
+      return DateTime(d.year + n, d.month, want > last ? last : want);
   }
 }
 
@@ -31,7 +34,7 @@ List<DateTime> occurrences(RecurringRule rule, DateTime from, DateTime to) {
   while (!d.isAfter(to) && guard++ < 5000) {
     if (rule.endDate != null && d.isAfter(rule.endDate!)) break;
     if (!d.isBefore(from)) out.add(d);
-    d = nextOccurrence(d, rule.frequency, rule.interval);
+    d = nextOccurrence(d, rule.frequency, rule.interval, anchorDay: rule.startDate.day);
   }
   return out;
 }
@@ -58,7 +61,7 @@ Future<int> processDueRecurring(AppDatabase db, {DateTime? now}) => db.transacti
                 recurringId: Value(r.id),
               ));
           created++;
-          d = nextOccurrence(d, r.frequency, r.interval);
+          d = nextOccurrence(d, r.frequency, r.interval, anchorDay: r.startDate.day);
         }
         final ended = r.endDate != null && d.isAfter(r.endDate!);
         await (db.update(db.recurringRules)..where((x) => x.id.equals(r.id)))
