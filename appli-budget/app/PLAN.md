@@ -66,4 +66,4 @@ Chaque case cochée = tests verts + `flutter analyze` propre + `tool/privacy_che
 ## Étape 13 — Livraison
 - [x] Captures Playwright (accueil, rapports, ajout, catégories) × 9 thèmes.
 - [x] APK release `offline` + `online` signés (clé locale hors Git).
-- [ ] Rapport de confidentialité (fait), revue de code (en cours), README (fait), résumé final.
+- [x] Rapport de confidentialité, revue de code (corrections appliquées), README, résumé final.
