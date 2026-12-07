@@ -65,8 +65,19 @@ android {
 
     buildTypes {
         release {
-            // Sans key.properties : signature de debug (pour essayer seulement).
+            // Sans key.properties la tâche assemble*Release s'arrête (voir plus bas) :
+            // un APK signé en debug ne pourrait pas être mis à jour par la vraie version sans tout effacer.
             signingConfig = if (keyFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+        }
+    }
+
+    tasks.configureEach {
+        if (name.startsWith("assemble") && name.endsWith("Release") && !keyFile.exists()) {
+            doFirst {
+                throw GradleException(
+                    "android/key.properties absent : remets la clé de signature (voir README § 6) avant de compiler une version release."
+                )
+            }
         }
     }
 }

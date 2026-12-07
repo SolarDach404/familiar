@@ -51,6 +51,19 @@ void main() {
     expect(await plan.materializeDue(DateTime(2025, 3, 6)), isEmpty);
   });
 
+  test('remise en marche après une pause : pas de rattrapage', () async {
+    final id = await plan.addRule(RecurringRulesCompanion.insert(
+        type: TxType.expense, accountId: acc, amount: 500, frequency: Frequency.day, startDay: '2025-01-01', mode: RecurringMode.auto));
+    await plan.materializeDue(DateTime(2025, 1, 3)); // 3 opérations
+    var r = await (db.select(db.recurringRules)..where((x) => x.id.equals(id))).getSingle();
+    await plan.updateRule(r.copyWith(enabled: false));
+    r = await (db.select(db.recurringRules)..where((x) => x.id.equals(id))).getSingle();
+    await plan.updateRule(r.copyWith(enabled: true), now: DateTime(2025, 1, 20));
+    await plan.materializeDue(DateTime(2025, 1, 20));
+    final days = (await db.select(db.transactions).get()).map((t) => t.day).toList()..sort();
+    expect(days, ['2025-01-01', '2025-01-02', '2025-01-03', '2025-01-20']);
+  });
+
   test('prévision : réel + prévues + récurrences futures', () async {
     await repo.addTransaction(TransactionsCompanion.insert(type: TxType.income, accountId: acc, amount: 200000, day: '2025-01-01'));
     await repo.addTransaction(TransactionsCompanion.insert(

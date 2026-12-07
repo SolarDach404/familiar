@@ -43,3 +43,16 @@ Future<QueryExecutor> openConnection() async {
     },
   );
 }
+
+/// Secret aléatoire (256 bits) propre à ce téléphone, gardé par le Keystore : chiffre les
+/// sauvegardes automatiques et de sécurité (elles ne se restaurent que sur ce téléphone).
+Future<String> deviceBackupSecret() async {
+  const storage = FlutterSecureStorage();
+  var key = await storage.read(key: 'backup_key_v1');
+  if (key == null) {
+    final rnd = Random.secure();
+    key = List.generate(32, (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    await storage.write(key: 'backup_key_v1', value: key);
+  }
+  return key;
+}

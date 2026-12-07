@@ -54,7 +54,19 @@ class PlanningRepository {
       (db.select(db.recurringRules)..orderBy([(r) => OrderingTerm.asc(r.startDay)])).watch();
 
   Future<int> addRule(RecurringRulesCompanion r) => db.into(db.recurringRules).insert(r);
-  Future<void> updateRule(RecurringRule r) => db.update(db.recurringRules).replace(r);
+  /// Met à jour une règle. Une règle remise en marche après une pause ne rattrape PAS
+  /// les échéances de la pause : elle repart d'aujourd'hui.
+  Future<void> updateRule(RecurringRule r, {DateTime? now}) async {
+    final old = await (db.select(db.recurringRules)..where((x) => x.id.equals(r.id))).getSingleOrNull();
+    var next = r;
+    if (old != null && !old.enabled && r.enabled) {
+      final yesterday = dayKey(addDays(now ?? today(), -1));
+      if (r.lastDoneDay == null || r.lastDoneDay!.compareTo(yesterday) < 0) {
+        next = r.copyWith(lastDoneDay: Value(yesterday));
+      }
+    }
+    await db.update(db.recurringRules).replace(next);
+  }
   Future<void> deleteRule(int id) => (db.delete(db.recurringRules)..where((r) => r.id.equals(id))).go();
 
   /// Crée les échéances arrivées jusqu'à [now] (inclus) :

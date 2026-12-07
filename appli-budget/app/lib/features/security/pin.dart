@@ -35,3 +35,11 @@ bool shouldLock({required bool enabled, required DateTime? leftAt, required Date
   if (leftAt == null) return true;
   return now.difference(leftAt).inSeconds >= delaySec;
 }
+
+/// Attente imposée après [failures] codes faux d'affilée : rien jusqu'à 4,
+/// puis 30 s, 1 min, 2 min… plafonné à 1 h (freine les essais au hasard).
+Duration lockoutAfter(int failures) {
+  if (failures < 5) return Duration.zero;
+  final secs = 30 * (1 << (failures - 5).clamp(0, 7));
+  return Duration(seconds: secs > 3600 ? 3600 : secs);
+}

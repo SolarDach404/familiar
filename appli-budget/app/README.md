@@ -33,7 +33,7 @@ Les deux versions ont le même identifiant : tu peux passer de l'une à l'autre 
    - les noms des catégories : tu peux les corriger avant d'importer.
 5. *Importer (tout ou rien)* : soit tout est importé, soit rien n'est modifié.
 
-Tu peux réimporter plus tard une sauvegarde plus récente : rien ne sera en double.
+Tu peux réimporter plus tard une sauvegarde plus récente : rien ne sera en double, seules les nouveautés sont ajoutées et tes modifications faites dans Mon budget sont gardées (attention : une opération que tu as supprimée ici reviendrait).
 
 **Important** : l'import a été testé avec une fausse sauvegarde construite d'après la structure de l'ancienne appli. Vérifie les chiffres avec ta vraie sauvegarde (attendu : 3 comptes, 21 catégories, 156 opérations, 18 virements ; soldes 11,86 € / 700,00 € / 21,50 €).
 
@@ -47,7 +47,7 @@ Tu peux réimporter plus tard une sauvegarde plus récente : rien ne sera en dou
 - **Périodes** : glisse la barre de période à gauche/droite (mois futurs compris). Le début du mois peut être ton jour de paie (*Plus → Début du mois*).
 - **Paiements récurrents** (loyer, abonnements, salaire) : *Plus → Paiements récurrents*. « Automatique » les ajoute tout seul ; « Rappel à confirmer » crée une opération prévue et t'envoie une notification, puis tu fais *Marquer payée*.
 - **Budgets** : *Plus → Budgets*. Alerte à 80 % puis à 100 % du mois.
-- **Verrouillage** : *Plus → Verrouillage et confidentialité* : code + empreinte, délai, et blocage des captures d'écran (activé par défaut).
+- **Verrouillage** : *Plus → Verrouillage et confidentialité* : code (4 à 8 chiffres, puis ✓) + empreinte, délai, et blocage des captures d'écran (activé par défaut). Après 5 codes faux, l'appli impose une attente qui grandit.
 
 ## 4. Changer de thème
 
@@ -66,7 +66,7 @@ Tu peux réimporter plus tard une sauvegarde plus récente : rien ne sera en dou
 *Plus → Sauvegardes et export* :
 
 - **Sauvegarde protégée par mot de passe** (conseillée) : un fichier `.budgetbackup` chiffré (AES-256). Range-le où tu veux (cloud, clé USB). **Sans le mot de passe, personne ne peut la rouvrir — toi non plus.**
-- **Sauvegarde automatique** : chaque jour ou chaque semaine, dans l'espace privé de l'appli (les 7 dernières par défaut). Elle protège des erreurs, **pas de la perte ou du vol du téléphone** : de temps en temps, touche « Copier ailleurs » sur l'une d'elles.
+- **Sauvegarde automatique** : chaque jour ou chaque semaine (les 7 dernières par défaut), chiffrée avec une clé de ce téléphone, dans l'espace privé de l'appli. Elle protège des erreurs, **pas de la perte ou du vol du téléphone** : de temps en temps, fais aussi une sauvegarde protégée par mot de passe et range-la ailleurs.
 - **Restaurer** : aperçu du contenu, puis remplacement. Une sauvegarde de sécurité est faite juste avant.
 - **Exporter** tes opérations en Excel (.xlsx) ou CSV.
 

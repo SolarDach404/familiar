@@ -25,7 +25,10 @@ class QuickAddScreen extends ConsumerStatefulWidget {
 
 class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   late TxType _type = widget.editing?.type ?? widget.initialType;
-  late String _expr = widget.editing == null ? '' : format(Money(widget.editing!.amount, 'EUR'), symbol: false).trim();
+  // En modification : on repart du montant SAISI (devise d'origine s'il y en a une), pas du montant converti.
+  late String _expr = widget.editing == null
+      ? ''
+      : format(Money(widget.editing!.originalAmount ?? widget.editing!.amount, 'EUR'), symbol: false).trim();
   late int? _accountId = widget.editing?.accountId;
   late int? _categoryId = widget.editing?.categoryId;
   late DateTime _day = widget.editing == null ? today() : parseDay(widget.editing!.day);
@@ -33,6 +36,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   late final TextEditingController _note = TextEditingController(text: widget.editing?.note ?? '');
   late String? _foreignCurrency = widget.editing?.originalCurrency;
   List<Category> _ordered = const [];
+  bool _saving = false; // évite un double enregistrement (double tap)
 
   @override
   void initState() {
@@ -83,6 +87,16 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   }
 
   Future<void> _save({int? categoryId}) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _doSave(categoryId: categoryId);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _doSave({int? categoryId}) async {
     final cents = _cents;
     if (cents == null) {
       toast(context, "Tape d'abord un montant");
@@ -99,7 +113,18 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
     var amount = cents;
     int? origAmount;
     String? origCur;
-    if (_foreignCurrency != null && _foreignCurrency != account.currency) {
+    final e = widget.editing;
+    final sameForeign = e != null &&
+        e.originalCurrency != null &&
+        e.originalCurrency == _foreignCurrency &&
+        e.originalAmount == cents &&
+        e.accountId == account.id;
+    if (sameForeign) {
+      // Montant et devise inchangés : on garde la conversion d'origine (pas de nouveau taux).
+      amount = e.amount;
+      origAmount = e.originalAmount;
+      origCur = e.originalCurrency;
+    } else if (_foreignCurrency != null && _foreignCurrency != account.currency) {
       final rate = await repo.rate(_foreignCurrency!, account.currency);
       if (rate == null) {
         if (mounted) toast(context, 'Aucun taux $_foreignCurrency → ${account.currency} : ajoute-le dans Devises');
@@ -110,7 +135,6 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
       amount = rate.apply(cents);
     }
     final cat = categoryId ?? _categoryId;
-    final e = widget.editing;
     if (e == null) {
       await repo.addTransaction(TransactionsCompanion.insert(
         type: _type,

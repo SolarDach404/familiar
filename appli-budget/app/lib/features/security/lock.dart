@@ -11,6 +11,9 @@ import 'pin.dart';
 
 const _secure = MethodChannel('budget/secure');
 
+/// Fonction de premier niveau pour `compute` (vérification dans un autre isolate).
+Future<bool> _verifyPinArgs((String, String) a) => verifyPin(a.$1, a.$2);
+
 /// Masque l'aperçu dans les applis récentes et bloque les captures (FLAG_SECURE).
 Future<void> applyFlagSecure(bool on) async {
   if (kIsWeb) return;
@@ -79,7 +82,7 @@ class LockScreen extends ConsumerStatefulWidget {
 class _LockScreenState extends ConsumerState<LockScreen> {
   String _pin = '';
   String? _error;
-  bool _busy = false;
+  bool _checking = false;
 
   @override
   void initState() {
@@ -98,25 +101,52 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     }
   }
 
-  Future<void> _digit(String d) async {
-    if (_busy) return;
+  KeyValueStore get _kv => ref.read(keyValueStoreProvider);
+  int get _fails => int.tryParse(_kv.get('security.fails') ?? '') ?? 0;
+  DateTime? get _blockedUntil => DateTime.tryParse(_kv.get('security.blockedUntil') ?? '');
+
+  /// Les chiffres tapés ne sont jamais perdus, même pendant une vérification.
+  void _digit(String d) {
     setState(() {
       _error = null;
-      _pin = d == '⌫' ? (_pin.isEmpty ? '' : _pin.substring(0, _pin.length - 1)) : '$_pin$d';
+      if (d == '⌫') {
+        if (_pin.isNotEmpty) _pin = _pin.substring(0, _pin.length - 1);
+      } else if (_pin.length < 8) {
+        _pin = '$_pin$d';
+      }
     });
-    final stored = ref.read(keyValueStoreProvider).get('security.pin');
-    if (stored == null || _pin.length < 4) return;
-    _busy = true;
-    final ok = await verifyPin(_pin, stored);
-    _busy = false;
-    if (ok) {
-      widget.onUnlocked();
-    } else if (_pin.length >= 8) {
-      setState(() {
-        _pin = '';
-        _error = 'Code incorrect';
-      });
+  }
+
+  /// Vérifie le code (hors du fil de l'interface : PBKDF2 est lent).
+  Future<void> _submit() async {
+    if (_checking || _pin.length < 4) return;
+    final until = _blockedUntil;
+    if (until != null && DateTime.now().isBefore(until)) {
+      final s = until.difference(DateTime.now()).inSeconds + 1;
+      setState(() => _error = 'Trop d\'essais : réessaie dans $s s');
+      return;
     }
+    final stored = _kv.get('security.pin');
+    if (stored == null) return widget.onUnlocked();
+    final pin = _pin;
+    setState(() => _checking = true);
+    final ok = await compute(_verifyPinArgs, (pin, stored));
+    if (!mounted) return;
+    if (ok) {
+      await _kv.set('security.fails', null);
+      await _kv.set('security.blockedUntil', null);
+      widget.onUnlocked();
+      return;
+    }
+    final fails = _fails + 1;
+    await _kv.set('security.fails', '$fails');
+    final wait = lockoutAfter(fails);
+    if (wait > Duration.zero) await _kv.set('security.blockedUntil', DateTime.now().add(wait).toIso8601String());
+    setState(() {
+      _checking = false;
+      _pin = '';
+      _error = wait > Duration.zero ? 'Code incorrect. Attends ${wait.inSeconds} s.' : 'Code incorrect';
+    });
   }
 
   @override
@@ -148,7 +178,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             ]),
           ),
           SizedBox(height: 24, child: Text(_error ?? '', style: TextStyle(color: t.colorScheme.error))),
-          for (final row in const [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['bio', '0', '⌫']])
+          if (bio)
+            IconButton(tooltip: 'Empreinte', onPressed: _bio, icon: const Icon(Icons.fingerprint_rounded, size: 36)),
+          for (final row in const [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['⌫', '0', 'ok']])
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (final k in row)
                 Padding(
@@ -156,10 +188,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   child: SizedBox(
                     width: 72,
                     height: 72,
-                    child: k == 'bio'
-                        ? (bio
-                            ? IconButton(tooltip: 'Empreinte', onPressed: _bio, icon: const Icon(Icons.fingerprint_rounded, size: 32))
-                            : const SizedBox.shrink())
+                    child: k == 'ok'
+                        ? IconButton.filled(
+                            tooltip: 'Valider',
+                            onPressed: _checking || _pin.length < 4 ? null : _submit,
+                            icon: _checking
+                                ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.check_rounded, size: 32),
+                          )
                         : TextButton(
                             style: TextButton.styleFrom(shape: const CircleBorder()),
                             onPressed: () => _digit(k),

@@ -27,10 +27,10 @@ La version online a en plus `INTERNET`, et rien d'autre.
 | Donnée | Où | Protection |
 |---|---|---|
 | Comptes, opérations, catégories, réglages | Base SQLite dans l'espace privé de l'appli | **Chiffrée** (SQLite3 Multiple Ciphers). La clé (256 bits, aléatoire) est gardée par le Keystore Android. L'appli refuse de démarrer si le chiffrement n'est pas disponible : elle n'ouvre jamais une base en clair. |
-| Code de verrouillage | Dans la base chiffrée | Jamais stocké en clair : empreinte PBKDF2-SHA256 (120 000 itérations, sel aléatoire). |
-| Sauvegardes automatiques | Espace privé de l'appli | Lisibles seulement par l'appli. Effacées si tu désinstalles. |
+| Code de verrouillage | Dans la base chiffrée | Jamais stocké en clair : empreinte PBKDF2-SHA256 (120 000 itérations, sel aléatoire). Attente croissante après 5 codes faux. Jamais mis dans les sauvegardes. |
+| Sauvegardes automatiques | Espace privé de l'appli | **Chiffrées** (AES-256-GCM) avec un secret propre au téléphone, gardé par le Keystore. Effacées si tu désinstalles. |
 | Sauvegardes que tu exportes | Où tu choisis | Chiffrées AES-256-GCM si tu mets un mot de passe (PBKDF2 600 000 itérations). Sinon, lisibles par quiconque a le fichier. |
-| Fichier `.mmbackup` importé | Lu en mémoire, la base est copiée dans un dossier temporaire ouvert en lecture seule, **supprimé juste après** | Ton e-mail et tes jetons de synchronisation de l'ancienne appli ne sont **jamais lus** (tables `user`, `user_profile`, `sync_*`… ignorées). |
+| Fichier `.mmbackup` importé | Lu en mémoire, la base est copiée dans un dossier temporaire ouvert en lecture seule, **supprimé juste après** ; la copie que le sélecteur de fichiers laisse dans le cache est effacée aussi | Ton e-mail et tes jetons de synchronisation de l'ancienne appli ne sont **jamais lus** (tables `user`, `user_profile`, `sync_*`… ignorées). |
 
 ## Ce qui est bloqué
 

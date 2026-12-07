@@ -77,6 +77,17 @@ void main() {
     expect((await repo.transactions(TxFilter(accountIds: {usd.id}))).length, 0);
   });
 
+  test('recherche : % et _ sont cherchés tels quels', () async {
+    Future<void> note(String n) => repo.addTransaction(TransactionsCompanion.insert(
+        type: TxType.expense, accountId: eur.id, amount: 100, day: '2025-01-04', note: Value(n)));
+    await note('remise 10% fidélité');
+    await note('remise 10 euros');
+    await note('ref_42');
+    await note('refX42');
+    expect((await repo.transactions(const TxFilter(text: '10%'))).map((v) => v.tx.note), ['remise 10% fidélité']);
+    expect((await repo.transactions(const TxFilter(text: 'ref_'))).map((v) => v.tx.note), ['ref_42']);
+  });
+
   test('courbe du solde', () async {
     await tx(eur, TxType.income, 1000, '2025-01-01');
     await tx(eur, TxType.expense, 300, '2025-01-03');

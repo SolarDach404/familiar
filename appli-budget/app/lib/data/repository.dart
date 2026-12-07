@@ -191,8 +191,12 @@ class Repository {
     }
     final text = f.text?.trim();
     if (text != null && text.isNotEmpty) {
-      final like = '%${text.replaceAll('%', r'\%')}%';
-      w = w & (t.note.like(like) | db.categories.name.like(like) | db.accounts.name.like(like));
+      // % et _ tapés par l'utilisateur sont cherchés tels quels (échappés avec \).
+      final like = '%${text.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
+      w = w &
+          (t.note.like(like, escapeChar: r'\') |
+              db.categories.name.like(like, escapeChar: r'\') |
+              db.accounts.name.like(like, escapeChar: r'\'));
     }
     q
       ..where(w)

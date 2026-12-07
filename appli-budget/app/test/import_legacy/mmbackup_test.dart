@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:budget/data/category_repository.dart';
 import 'package:budget/data/database.dart';
 import 'package:budget/data/repository.dart';
@@ -151,6 +152,18 @@ void main() {
       expect((await db.select(db.accounts).get()).length, 3);
       expect((await db.select(db.categories).get()).length, 3);
       expect((await db.select(db.transfers).get()).length, 2);
+    });
+
+    test('réimport : les modifications faites dans l\'appli sont gardées', () async {
+      await importMmBackup(db, data);
+      final cat = await (db.select(db.categories)..where((x) => x.legacyUid.equals('cat-courses'))).getSingle();
+      await (db.update(db.categories)..where((x) => x.id.equals(cat.id))).write(const CategoriesCompanion(name: Value('Mes courses')));
+      final tx = await (db.select(db.transactions)..where((x) => x.legacyUid.equals('t2'))).getSingle();
+      await (db.update(db.transactions)..where((x) => x.id.equals(tx.id))).write(const TransactionsCompanion(note: Value('modifiée')));
+      await importMmBackup(db, data);
+      expect((await (db.select(db.categories)..where((x) => x.id.equals(cat.id))).getSingle()).name, 'Mes courses');
+      expect((await (db.select(db.transactions)..where((x) => x.id.equals(tx.id))).getSingle()).note, 'modifiée');
+      expect((await db.select(db.transactions).get()).length, 5);
     });
 
     test('noms corrigés dans l\'aperçu', () async {

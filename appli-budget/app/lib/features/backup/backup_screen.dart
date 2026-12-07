@@ -9,11 +9,12 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/kv_store.dart';
-import '../../data/connection/connection.dart' show isDemo;
+import '../../data/connection/connection.dart' show deviceBackupSecret, isDemo;
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
 import '../../theme/widgets/glass_card.dart';
+import '../common/pick.dart';
 import '../common/widgets.dart';
 import 'auto_backup.dart';
 import 'budget_backup.dart';
@@ -27,13 +28,22 @@ Future<Directory> backupDirectory() async {
   return d;
 }
 
+/// Itérations PBKDF2 pour les sauvegardes chiffrées avec le secret du téléphone : le secret est
+/// déjà aléatoire (256 bits), l'étirement de clé n'apporte rien et gèlerait l'écran.
+const deviceKdfIterations = 1000;
+
 /// Lance la sauvegarde automatique si elle est due (appelé au démarrage).
+/// Chiffrée avec le secret du téléphone : jamais de copie en clair à côté de la base chiffrée.
 Future<void> runAutoBackup(AppDatabase db, Map<String, String> settings, Future<void> Function(String) setLast) async {
   if (isDemo) return;
   final f = AutoBackupFrequency.values.asNameMap()[settings['backup.auto'] ?? 'weekly'] ?? AutoBackupFrequency.weekly;
   final last = DateTime.tryParse(settings['backup.last'] ?? '');
   final file = await runAutoBackupIfDue(db, await backupDirectory(),
-      keep: int.tryParse(settings['backup.keep'] ?? '') ?? 7, f: f, last: last);
+      keep: int.tryParse(settings['backup.keep'] ?? '') ?? 7,
+      f: f,
+      last: last,
+      password: await deviceBackupSecret(),
+      iterations: deviceKdfIterations);
   if (file != null) await setLast(DateTime.now().toIso8601String());
 }
 
@@ -130,13 +140,25 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       });
 
   Future<void> _restoreBytes(Uint8List bytes) async {
-    String? pw;
+    BackupPreview? preview;
     if (isEncryptedBackup(bytes)) {
-      if (!mounted) return;
-      pw = await _askPassword(context, confirm: false, title: 'Sauvegarde protégée');
-      if (pw == null) return;
+      // Sauvegarde automatique de ce téléphone ? On essaie d'abord son secret.
+      if (!isDemo) {
+        try {
+          preview = await readBackup(bytes, password: await deviceBackupSecret());
+        } on BackupFormatException {
+          preview = null;
+        }
+      }
+      if (preview == null) {
+        if (!mounted) return;
+        final pw = await _askPassword(context, confirm: false, title: 'Sauvegarde protégée');
+        if (pw == null) return;
+        preview = await readBackup(bytes, password: pw);
+      }
+    } else {
+      preview = await readBackup(bytes);
     }
-    final preview = await readBackup(bytes, password: pw);
     if (!mounted) return;
     const labels = {
       'accounts': 'comptes',
@@ -157,7 +179,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     );
     if (!ok) return;
     final db = ref.read(databaseProvider);
-    if (!isDemo) await safetyBackupBeforeRestore(db, await backupDirectory());
+    if (!isDemo) {
+      await safetyBackupBeforeRestore(db, await backupDirectory(),
+          password: await deviceBackupSecret(), iterations: deviceKdfIterations);
+    }
     await restoreBackup(db, preview);
     // Les réglages font partie de la sauvegarde : on recharge le cache.
     final saved = await ref.read(repositoryProvider).loadSettings();
@@ -170,9 +195,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   Future<void> _restoreFromFile() => _run(() async {
-        final f = await FilePicker.pickFile(type: FileType.any);
+        final f = await pickFileBytes();
         if (f == null) return;
-        await _restoreBytes(await f.readAsBytes());
+        await _restoreBytes(f.bytes);
       });
 
   Future<void> _exportTable({required bool xlsx}) => _run(() async {
@@ -268,8 +293,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
                 Text(
-                  'Elles restent dans l\'espace privé de l\'appli (protège des erreurs, pas de la perte du téléphone). '
-                  'Copie-en une ailleurs de temps en temps :',
+                  'Elles restent dans l\'espace privé de l\'appli, chiffrées avec une clé de ce téléphone : '
+                  'elles protègent des erreurs, pas de la perte du téléphone. Pour une copie ailleurs, '
+                  'utilise « Sauvegarde protégée par mot de passe » plus haut.',
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
               ]),
@@ -283,11 +309,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       dense: true,
                       title: Text(p.basename(f.path)),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                          tooltip: 'Copier ailleurs',
-                          icon: const Icon(Icons.ios_share_rounded),
-                          onPressed: () => _run(() async => _save(p.basename(f.path), await f.readAsBytes(), 'application/zip')),
-                        ),
                         IconButton(
                           tooltip: 'Restaurer',
                           icon: const Icon(Icons.restore_rounded),

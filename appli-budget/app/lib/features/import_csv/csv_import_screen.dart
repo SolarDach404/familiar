@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../theme/widgets/glass_card.dart';
+import '../common/pick.dart';
 import '../common/widgets.dart';
 import 'csv_import.dart';
 
@@ -58,10 +59,10 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
 
   Future<void> _pick() async {
     setState(() => _error = null);
-    final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['csv', 'txt']);
+    final f = await pickFileBytes(type: FileType.custom, extensions: const ['csv', 'txt']);
     if (f == null) return;
     try {
-      final bytes = await f.readAsBytes();
+      final bytes = f.bytes;
       String text;
       try {
         text = utf8.decode(bytes);

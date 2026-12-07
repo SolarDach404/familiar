@@ -9,6 +9,7 @@ import '../../data/planning.dart';
 import '../../data/providers.dart';
 import '../../theme/widgets/glass_card.dart';
 import '../common/widgets.dart';
+import 'notifications.dart';
 
 final _rulesProvider = StreamProvider<List<RecurringRule>>((ref) => ref.watch(planningProvider).watchRules());
 
@@ -190,6 +191,7 @@ class RecurringScreen extends ConsumerWidget {
     final plan = ref.read(planningProvider);
     if (result == 'delete' && rule != null) {
       await plan.deleteRule(rule.id);
+      await Notifications.instance.cancel(Notifications.recurringBase + 1 + rule.id);
       return;
     }
     if (result != 'save') return;
@@ -202,7 +204,23 @@ class RecurringScreen extends ConsumerWidget {
       return;
     }
     if (rule == null) {
+      // Début dans le passé : faut-il créer aussi les échéances déjà passées ?
+      String? skipUntil;
+      final yesterday = addDays(today(), -1);
+      if (start.isBefore(today()) && context.mounted) {
+        final draft = RecurringRule(
+            id: 0, type: type, accountId: account, amount: cents, note: '', frequency: freq, every: every,
+            startDay: dayKey(start), endDay: end == null ? null : dayKey(end!), time: time, mode: mode, enabled: true);
+        final past = occurrences(draft, start, yesterday).length;
+        if (past > 0) {
+          final backfill = await confirm(context, 'Échéances passées',
+              'Ce paiement aurait déjà eu lieu $past fois depuis le ${longDate(start)}. Les ajouter aussi ?',
+              ok: 'Oui, les ajouter', cancel: 'Non, à partir d\'aujourd\'hui');
+          if (!backfill) skipUntil = dayKey(yesterday);
+        }
+      }
       await plan.addRule(RecurringRulesCompanion.insert(
+        lastDoneDay: Value(skipUntil),
         type: type,
         accountId: account,
         categoryId: Value(category),

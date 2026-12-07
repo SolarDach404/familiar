@@ -10,3 +10,6 @@ Future<QueryExecutor> openConnection() async {
   sqlite.registerVirtualFileSystem(InMemoryFileSystem(), makeDefault: true);
   return WasmDatabase.inMemory(sqlite);
 }
+
+/// Démo web : pas de sauvegarde automatique.
+Future<String> deviceBackupSecret() async => 'demo';

@@ -118,14 +118,15 @@ String shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 String longDate(DateTime d) => '${_days[d.weekday - 1]} ${d.day} ${_monthsLong[d.month - 1]} ${d.year}';
 String monthName(int m) => _monthsLong[m - 1];
 
-Future<bool> confirm(BuildContext context, String title, String message, {String ok = 'Confirmer'}) async =>
+Future<bool> confirm(BuildContext context, String title, String message,
+        {String ok = 'Confirmer', String cancel = 'Annuler'}) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),
         content: Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancel)),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
         ],
       ),

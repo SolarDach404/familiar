@@ -29,8 +29,9 @@ class ImportBlocked implements Exception {
 
 /// Importe les données lues dans la base, en UNE transaction : tout ou rien.
 ///
-/// - Réimport sans doublon : chaque élément est retrouvé par son `legacyUid`.
-/// - [categoryNames] : noms corrigés dans l'aperçu (uid → nom).
+/// - Réimport sans doublon : chaque élément est retrouvé par son `legacyUid` ; ce qui existe déjà
+///   n'est PAS modifié (les changements faits depuis dans l'appli sont gardés), seul le nouveau est ajouté.
+/// - [categoryNames] : seulement les noms que l'utilisateur a corrigés dans l'aperçu (uid → nom).
 /// - [force] : importer malgré un écart de solde (l'utilisateur connaît l'écart).
 Future<ImportReport> importMmBackup(
   AppDatabase db,
@@ -62,7 +63,7 @@ Future<ImportReport> importMmBackup(
         accountIds[a.uid] = await db.into(db.accounts).insert(comp);
         report.accountsCreated++;
       } else {
-        await (db.update(db.accounts)..where((x) => x.id.equals(existing.id))).write(comp);
+        // Déjà importé : on garde ce que l'utilisateur a pu changer (nom, icône, inclus dans le total…).
         accountIds[a.uid] = existing.id;
         report.accountsUpdated++;
       }
@@ -91,12 +92,11 @@ Future<ImportReport> importMmBackup(
         report.categoriesCreated++;
       } else {
         id = existing.id;
-        // Au réimport, on garde le nom/l'icône/la couleur que l'utilisateur a pu changer depuis.
-        await (db.update(db.categories)..where((x) => x.id.equals(id))).write(CategoriesCompanion(
-          archived: comp.archived,
-          useCount: comp.useCount,
-          name: categoryNames.containsKey(c.uid) ? comp.name : const Value.absent(),
-        ));
+        // Au réimport, on garde ce que l'utilisateur a changé depuis ; seul un nom corrigé
+        // dans l'aperçu (présent dans [categoryNames]) est appliqué.
+        if (categoryNames.containsKey(c.uid)) {
+          await (db.update(db.categories)..where((x) => x.id.equals(id))).write(CategoriesCompanion(name: comp.name));
+        }
         report.categoriesUpdated++;
       }
       categoryIds[c.uid] = id;
@@ -134,7 +134,7 @@ Future<ImportReport> importMmBackup(
         await db.into(db.transactions).insert(comp);
         report.transactionsCreated++;
       } else {
-        await (db.update(db.transactions)..where((x) => x.id.equals(existing.id))).write(comp);
+        // Déjà importée : laissée telle quelle (catégorie, note ou montant modifiés depuis sont gardés).
         report.transactionsUpdated++;
       }
     }
@@ -162,8 +162,7 @@ Future<ImportReport> importMmBackup(
         await db.into(db.transfers).insert(comp);
         report.transfersCreated++;
       } else {
-        await (db.update(db.transfers)..where((x) => x.id.equals(existing.id))).write(comp);
-        report.transfersUpdated++;
+        report.transfersUpdated++; // déjà importé : laissé tel quel
       }
     }
 

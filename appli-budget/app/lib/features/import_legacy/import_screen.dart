@@ -1,10 +1,10 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../theme/widgets/glass_card.dart';
+import '../common/pick.dart';
 import '../common/widgets.dart';
 import 'mmbackup_importer.dart';
 import 'mmbackup_reader.dart';
@@ -38,9 +38,9 @@ class _ImportLegacyScreenState extends ConsumerState<ImportLegacyScreen> {
       _busy = true;
     });
     try {
-      final f = await FilePicker.pickFile(type: FileType.any);
+      final f = await pickFileBytes();
       if (f == null) return;
-      final d = await readMmBackup(await f.readAsBytes());
+      final d = await readMmBackup(f.bytes);
       for (final c in _names.values) {
         c.dispose();
       }
@@ -64,7 +64,10 @@ class _ImportLegacyScreenState extends ConsumerState<ImportLegacyScreen> {
       final r = await importMmBackup(
         ref.read(databaseProvider),
         d,
-        categoryNames: {for (final e in _names.entries) e.key: e.value.text},
+        categoryNames: {
+          for (final c in d.categories)
+            if (_names[c.uid] != null && _names[c.uid]!.text.trim() != c.displayTitle) c.uid: _names[c.uid]!.text,
+        },
         force: _force,
       );
       await ref.read(appSettingsProvider.notifier).set('mainCurrency', d.defaultCurrency);
@@ -81,7 +84,7 @@ class _ImportLegacyScreenState extends ConsumerState<ImportLegacyScreen> {
           title: const Text('Import terminé'),
           content: Text('${r.accounts} comptes, ${r.categories} catégories, ${r.transactions} opérations, '
               '${r.transfers} virements, ${r.reminders} rappel(s).'
-              '${r.transactionsUpdated > 0 ? '\nDéjà présentes (mises à jour, sans doublon) : ${r.transactionsUpdated}.' : ''}'
+              '${r.transactionsUpdated > 0 ? '\nDéjà présentes, laissées telles quelles : ${r.transactionsUpdated}.' : ''}'
               '${r.skipped.isEmpty ? '' : '\nIgnorés : ${r.skipped.join(' ; ')}'}'),
           actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
         ),
@@ -182,7 +185,8 @@ class _ImportLegacyScreenState extends ConsumerState<ImportLegacyScreen> {
             label: const Text('Importer (tout ou rien)'),
           ),
           const SizedBox(height: 8),
-          Text('Tu peux réimporter plus tard : rien ne sera en double.',
+          Text('Tu peux réimporter plus tard une sauvegarde plus récente : seules les nouveautés sont ajoutées, '
+              'tes modifications sont gardées (une opération supprimée ici reviendrait).',
               style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         ],
       ]),

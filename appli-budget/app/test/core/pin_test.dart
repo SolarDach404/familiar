@@ -19,4 +19,11 @@ void main() {
     expect(shouldLock(enabled: true, leftAt: now.subtract(const Duration(seconds: 30)), now: now, delaySec: 60), isFalse);
     expect(shouldLock(enabled: true, leftAt: now.subtract(const Duration(seconds: 61)), now: now, delaySec: 60), isTrue);
   });
+
+  test('attente croissante après 5 codes faux, plafonnée à 1 h', () {
+    expect(lockoutAfter(4), Duration.zero);
+    expect(lockoutAfter(5), const Duration(seconds: 30));
+    expect(lockoutAfter(6), const Duration(minutes: 1));
+    expect(lockoutAfter(30), const Duration(hours: 1));
+  });
 }
