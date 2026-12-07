@@ -1,0 +1,58 @@
+name: budget
+description: "Mon budget : appli de gestion d'argent privée, sans pub, sans pistage."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.1.0
+  # Base de données locale chiffrée (SQLite3MultipleCiphers via les hooks de sqlite3)
+  drift: ^2.35.4
+  sqlite3: ^3.9.3
+  path: ^1.9.0
+  path_provider: ^2.1.6
+  # État, navigation, graphiques
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.5
+  fl_chart: ^1.3.2
+  # Sécurité
+  flutter_secure_storage: ^11.2.0
+  local_auth: ^3.0.2
+  # Rappels 100 % locaux
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  # Fichiers, sauvegardes, export
+  file_picker: ^13.5.0
+  archive: ^4.7.1
+  cryptography: ^2.9.0
+  crypto: ^3.0.6
+  csv: ^8.0.2
+  # Taux de change (version « online » seulement, désactivé par défaut)
+  http: ^1.6.0
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.17.1
+  drift_dev: ^2.35.3
+
+# Base chiffrée : SQLite3MultipleCiphers au lieu de SQLite standard (drift ≥ 2.32).
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/wallpapers/
