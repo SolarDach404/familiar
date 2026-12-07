@@ -5,10 +5,11 @@ Branche : `claude/appli-budget-briefing` (dépôt SolarDach404/familiar).
 
 ## Fait et vérifié
 - Toutes les fonctions de PROMPT_COMPLET / PROMPT_FINAL sauf l'APK (voir PLAN.md).
-- Thème Briefing (demande de Solar, remplace les thèmes Familiar) : THEME_BRIEFING.md.
+- Thèmes : famille Briefing (THEME_BRIEFING.md) + famille Familiar (9 thèmes du dashboard,
+  code FD- compatible). Le dashboard lui-même n'est jamais modifié.
 - `flutter analyze` : aucune erreur ni avertissement (seulement des infos « material.dart obsolète »).
-- `flutter test` : 78 tests verts (import comparé au lecteur Python, catégories,
-  sauvegardes, récurrences, CSV, contraste de chaque style × accent).
+- `flutter test` : 93 tests verts (import comparé au lecteur Python, catégories,
+  sauvegardes, récurrences, CSV, contraste de chaque style × accent et de chaque thème Familiar).
 - Tests Python de référence : verts.
 - Démo web compilée et vérifiée par captures (5 styles, accueil / rapports / ajout / catégories).
 - `tool/privacy_check.sh` : vert pour le code et les dépendances.

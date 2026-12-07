@@ -31,15 +31,17 @@ Future<void> main() async {
   var initial = '/';
   if (kIsWeb) {
     // Démo web : données inventées, et paramètres d'URL pour les captures
-    // (?look=plasma&accent=neon&route=/reports).
+    // (?look=plasma&accent=neon&route=/reports, ou ?fam=nuit pour Familiar).
     await seedDemo(db);
     final q = Uri.base.queryParameters;
     final look = Look.values.where((l) => l.name == q['look']).firstOrNull;
     final accent = Accent.values.where((a) => a.name == q['accent']).firstOrNull;
-    if (look != null || accent != null) {
+    final fam = q['fam'];
+    if (look != null || accent != null || fam != null) {
       await prefs.setString('theme_v1', jsonEncode(ThemeSettings(
         look: look ?? Look.nocturne,
         accent: accent ?? Accent.champagne,
+        familiar: fam,
       ).toJson()));
     }
     initial = q['route'] ?? '/';

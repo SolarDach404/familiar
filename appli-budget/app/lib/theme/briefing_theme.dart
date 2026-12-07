@@ -18,7 +18,37 @@ class BriefingStyle extends ThemeExtension<BriefingStyle> {
     required this.danger,
     required this.ok,
     required this.animate,
+    this.fam,
+    this.wallpaper,
+    this.veil = 0.25,
   });
+
+  /// Thème du dashboard Familiar Perso : verre dépoli et 3 lueurs w1, w2, w3.
+  /// [wallpaper] : image intégrée (asset) affichée sous un voile [veil].
+  factory BriefingStyle.familiar(FamiliarPalette p,
+      {bool animate = true, String? wallpaper, double veil = 0.25}) {
+    final dark = p.isDark;
+    final surface = composite(p.bg2.withValues(alpha: 0.58), p.bg);
+    return BriefingStyle(
+      // Look de même luminosité : sert aux réglages qui en dépendent.
+      look: dark ? Look.nocturne : Look.porcelaine,
+      accent: ensureContrast(p.acc, p.bg, minRatio: 3.0),
+      plasma1: p.w1,
+      plasma2: p.w2,
+      bg: p.bg,
+      ink: p.ink,
+      mute: p.mute,
+      danger: ensureContrast(
+          dark ? BriefingInk.danger : BriefingInk.dangerLight, surface,
+          minRatio: 3.0),
+      ok: ensureContrast(dark ? BriefingInk.ok : BriefingInk.okLight, surface,
+          minRatio: 3.0),
+      animate: animate,
+      fam: p,
+      wallpaper: wallpaper,
+      veil: veil,
+    );
+  }
 
   factory BriefingStyle.resolve(Look look, AccentColors c,
       {bool animate = true}) {
@@ -54,19 +84,42 @@ class BriefingStyle extends ThemeExtension<BriefingStyle> {
   /// Faux si « réduire les animations » ou mode économie.
   final bool animate;
 
-  bool get dark => look.isDark;
+  /// Non nul pour un thème Familiar (sinon style Briefing).
+  final FamiliarPalette? fam;
+  bool get isFamiliar => fam != null;
+
+  /// Fond d'écran (asset) et opacité du voile posé dessus.
+  final String? wallpaper;
+  final double veil;
+
+  /// Halo lumineux (aucun dans les thèmes Familiar).
+  double get glow => fam != null ? 0 : look.glow;
+
+  /// Police monospace (thème TTY).
+  bool get mono => fam?.mono ?? false;
+
+  bool get dark => fam?.isDark ?? look.isDark;
 
   /// Couleur de « reflet » (blanc en sombre, noir en clair).
   Color get sheen => dark ? Colors.white : Colors.black;
 
+  /// Surface des cartes Familiar (bg2) ; reflet sinon.
+  Color get bg2 => fam?.bg2 ?? composite(sheen.withValues(alpha: 0.06), bg);
+
   /// Texte posé sur l'accent (bouton principal).
-  Color get onAccent =>
-      contrastRatio(accent, Colors.black) >= contrastRatio(accent, Colors.white)
-          ? const Color(0xFF07080D)
-          : Colors.white;
+  Color get onAccent {
+    if (contrastRatio(accent, Colors.black) < contrastRatio(accent, Colors.white)) {
+      return Colors.white;
+    }
+    const ink = Color(0xFF07080D);
+    // Noir pur si l'encre sombre de Briefing passe sous 4,5:1 (accent Calm).
+    return contrastRatio(accent, ink) >= 4.5 ? ink : Colors.black;
+  }
 
   /// Surface « opaque » équivalente d'une carte (pour les calculs de contraste).
-  Color get cardSurface => dark
+  Color get cardSurface => fam != null
+      ? composite(fam!.bg2.withValues(alpha: 0.58), bg)
+      : dark
       ? composite(Colors.white.withValues(alpha: 0.06 * look.glass), bg)
       : composite(Colors.white.withValues(alpha: 0.55), bg);
 
@@ -75,6 +128,9 @@ class BriefingStyle extends ThemeExtension<BriefingStyle> {
 
   @override
   BriefingStyle copyWith({bool? animate}) => BriefingStyle(
+        fam: fam,
+        wallpaper: wallpaper,
+        veil: veil,
         look: look,
         accent: accent,
         plasma1: plasma1,
@@ -102,6 +158,9 @@ class BriefingStyle extends ThemeExtension<BriefingStyle> {
       danger: l(danger, other.danger),
       ok: l(ok, other.ok),
       animate: other.animate,
+      fam: t < 0.5 ? fam : other.fam,
+      wallpaper: t < 0.5 ? wallpaper : other.wallpaper,
+      veil: other.veil,
     );
   }
 }
@@ -111,7 +170,8 @@ extension BriefingContext on BuildContext {
 }
 
 /// Construit le ThemeData Material 3 à partir du style Briefing.
-ThemeData buildTheme(BriefingStyle s, {bool mono = false}) {
+ThemeData buildTheme(BriefingStyle s) {
+  final mono = s.mono;
   final brightness = s.dark ? Brightness.dark : Brightness.light;
   final scheme = ColorScheme.fromSeed(
     seedColor: s.accent,
@@ -228,20 +288,20 @@ ThemeData buildTheme(BriefingStyle s, {bool mono = false}) {
           color: st.contains(WidgetState.selected) ? s.ink : s.mute)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: s.dark ? BriefingInk.panel : s.bg,
+      backgroundColor: s.isFamiliar ? s.bg2 : (s.dark ? BriefingInk.panel : s.bg),
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: s.dark ? composite(BriefingInk.panel, s.bg) : s.bg,
+      backgroundColor: s.isFamiliar ? s.bg2 : (s.dark ? composite(BriefingInk.panel, s.bg) : s.bg),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: s.dark ? composite(BriefingInk.panel, s.bg) : s.ink,
-      contentTextStyle: TextStyle(color: s.dark ? s.ink : s.bg),
+      backgroundColor: s.isFamiliar ? s.bg2 : (s.dark ? composite(BriefingInk.panel, s.bg) : s.ink),
+      contentTextStyle: TextStyle(color: s.dark || s.isFamiliar ? s.ink : s.bg),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     switchTheme: SwitchThemeData(

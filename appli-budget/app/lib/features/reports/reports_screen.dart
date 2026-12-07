@@ -323,7 +323,7 @@ class _Curve extends StatelessWidget {
               color: s.accent,
               barWidth: 3,
               dotData: const FlDotData(show: false),
-              shadow: Shadow(color: s.accent.withValues(alpha: 0.5 * s.look.glow), blurRadius: 12),
+              shadow: Shadow(color: s.accent.withValues(alpha: 0.5 * s.glow), blurRadius: 12),
               belowBarData: BarAreaData(
                 show: true,
                 gradient: LinearGradient(

@@ -71,3 +71,24 @@ Chaque choix fait sans demander, avec sa raison. Le plus récent en bas.
   laissés tels quels : migration hors sujet, sans effet sur l'appli.
 - **Pas de pull request** : PROMPT_FINAL dit « pas de PR sauf si je la demande ». Travail
   poussé sur la branche `claude/appli-budget-briefing`.
+
+## Thèmes Familiar (ajoutés à la demande de Solar)
+- Solar a choisi « Briefing + thèmes Familiar » : les 9 thèmes du dashboard Familiar Perso
+  sont **en plus** de Briefing, dans une « famille » à part (bouton Briefing / Familiar).
+  Le dashboard n'est **pas modifié** : ses couleurs et ses 2 fonds d'écran sont copiés
+  dans l'appli (`lib/theme/tokens.dart`, `assets/wallpapers/`).
+- Valeurs relues dans `familiar-perso/src/style.css` ; Contraste vient de PROMPT_FINAL
+  (absent de style.css).
+- Cartes en verre dépoli comme le dashboard : bg2 à 58 %, flou 18 + saturation 1,3
+  (Calm : 24 et 1,8), liseré encre 12 %, coins 22, ombre douce. Fond animé : les 3 lueurs
+  w1-w3 avec la même formule que app.js (boucle de 10 min 28 sans saut).
+- **Calm** : le dashboard charge une photo depuis Internet (Unsplash) ; interdit ici.
+  Calm utilise donc « Vagues noires » par défaut. Fonds au choix : aucun, Topographie,
+  Vagues noires, avec un voile réglable. Import de ses propres images : pas fait (à demander).
+- Code **`FD-`** identique au dashboard (btoa du JSON des 8 couleurs) : testé.
+  « Surprends-moi » et « Couleurs d'une photo » reprennent les algorithmes de app.js.
+- Thème automatique selon l'heure et « suivre le système » : seulement pour Briefing.
+- Texte sur l'accent : noir pur quand l'encre sombre de Briefing passe sous 4,5:1
+  (accent rouge de Calm).
+- TTY : police monospace du téléphone (pas de police téléchargée). Sur la démo web,
+  pas de police mono disponible hors ligne : rendu normal.

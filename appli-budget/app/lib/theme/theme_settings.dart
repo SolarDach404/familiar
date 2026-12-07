@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/color_utils.dart';
+import 'briefing_theme.dart';
 import 'tokens.dart';
 
 /// Trio de couleurs d'accent (principal + 2 lueurs).
@@ -40,7 +41,57 @@ class ThemeSettings {
     this.dayStartHour = 7,
     this.nightStartHour = 20,
     this.economy = false,
+    this.familiar,
+    this.familiarCustom,
+    this.wallpaper,
+    this.veil = 25,
   });
+
+  /// Famille Familiar : nom d'un [FamiliarTheme], ou `perso` pour
+  /// [familiarCustom]. Nul = famille Briefing.
+  final String? familiar;
+  final FamiliarPalette? familiarCustom;
+
+  /// Fond d'écran des thèmes Familiar. Nul = automatique (Calm : vagues
+  /// noires, comme son image intégrée dans le dashboard ; autres : aucun).
+  final Wallpaper? wallpaper;
+
+  /// Voile sur le fond d'écran, en % (curseur « voile » du dashboard).
+  final int veil;
+
+  /// Palette Familiar active, ou nulle si la famille est Briefing.
+  FamiliarPalette? get familiarPalette {
+    if (familiar == null) return null;
+    if (familiar == 'perso') return familiarCustom;
+    for (final t in FamiliarTheme.values) {
+      if (t.name == familiar) return t.palette;
+    }
+    return null;
+  }
+
+  Wallpaper get effectiveWallpaper =>
+      wallpaper ?? (familiar == FamiliarTheme.calm.name ? Wallpaper.vagues : Wallpaper.none);
+
+  /// Nom lisible du thème actif.
+  String get label {
+    if (familiar == 'perso') return 'Familiar · Perso';
+    for (final t in FamiliarTheme.values) {
+      if (t.name == familiar) return 'Familiar · ${t.label}';
+    }
+    return '${look.label} · ${custom == null ? accent.label : 'Perso'}';
+  }
+
+  /// Style complet à l'instant [now] (Briefing ou Familiar).
+  BriefingStyle styleAt(DateTime now, Brightness platform) {
+    final fp = familiarPalette;
+    if (fp != null) {
+      return BriefingStyle.familiar(fp,
+          animate: !economy,
+          wallpaper: effectiveWallpaper.asset,
+          veil: veil / 100);
+    }
+    return BriefingStyle.resolve(lookAt(now, platform), colors, animate: !economy);
+  }
 
   final Look look;
   final Accent accent;
@@ -92,6 +143,11 @@ class ThemeSettings {
     int? dayStartHour,
     int? nightStartHour,
     bool? economy,
+    String? familiar,
+    bool briefing = false,
+    FamiliarPalette? familiarCustom,
+    Wallpaper? wallpaper,
+    int? veil,
   }) =>
       ThemeSettings(
         look: look ?? this.look,
@@ -104,10 +160,19 @@ class ThemeSettings {
         dayStartHour: dayStartHour ?? this.dayStartHour,
         nightStartHour: nightStartHour ?? this.nightStartHour,
         economy: economy ?? this.economy,
+        familiar: briefing ? null : (familiar ?? this.familiar),
+        familiarCustom: familiarCustom ?? this.familiarCustom,
+        wallpaper: wallpaper ?? this.wallpaper,
+        veil: veil ?? this.veil,
       );
 
   /// Thème suivant : accent suivant ; après le dernier, style suivant.
   ThemeSettings next() {
+    if (familiar != null) {
+      final i = FamiliarTheme.values.indexWhere((t) => t.name == familiar);
+      return copyWith(
+          familiar: FamiliarTheme.values[(i + 1) % FamiliarTheme.values.length].name);
+    }
     final ai = (accent.index + 1) % Accent.values.length;
     final li = ai == 0 ? (look.index + 1) % Look.values.length : look.index;
     return copyWith(
@@ -130,6 +195,13 @@ class ThemeSettings {
         'dayStartHour': dayStartHour,
         'nightStartHour': nightStartHour,
         'economy': economy,
+        if (familiar != null) 'familiar': familiar,
+        if (familiarCustom != null)
+          'familiarCustom': [
+            for (final c in familiarCustom!.colors) colorToHex(c),
+          ],
+        if (wallpaper != null) 'wallpaper': wallpaper!.name,
+        'veil': veil,
       };
 
   factory ThemeSettings.fromJson(Map<String, Object?> j) {
@@ -154,7 +226,20 @@ class ThemeSettings {
       dayStartHour: (j['dayStartHour'] as num?)?.toInt() ?? 7,
       nightStartHour: (j['nightStartHour'] as num?)?.toInt() ?? 20,
       economy: j['economy'] == true,
+      familiar: j['familiar'] is String ? j['familiar'] as String : null,
+      familiarCustom: _palette(j['familiarCustom']),
+      wallpaper: j['wallpaper'] == null
+          ? null
+          : byName(Wallpaper.values, j['wallpaper'], Wallpaper.none),
+      veil: ((j['veil'] as num?)?.toInt() ?? 25).clamp(0, 90),
     );
+  }
+
+  static FamiliarPalette? _palette(Object? v) {
+    if (v is! List || v.length != 8) return null;
+    final cols = v.map((e) => hexToColor('$e')).toList();
+    if (cols.any((c) => c == null)) return null;
+    return FamiliarPalette.fromList(cols.cast<Color>());
   }
 
   @override
@@ -214,3 +299,61 @@ AccentColors surprise([math.Random? rng]) {
     hsl(h + d2, 0.85, 0.62),
   );
 }
+
+/// Code de thème du dashboard Familiar Perso : `FD-` + base64 (btoa) du JSON
+/// des 8 couleurs, dans l'ordre bg, bg2, ink, mute, acc, w1, w2, w3.
+/// Même format que `shareTheme()` / `importTheme()` de familiar-perso/src/app.js :
+/// un code copié dans l'un se colle dans l'autre.
+abstract final class FamiliarCode {
+  static const prefix = 'FD-';
+
+  static String encode(FamiliarPalette p) => prefix +
+      base64.encode(utf8.encode(
+          jsonEncode([for (final c in p.colors) colorToHex(c).toLowerCase()])));
+
+  /// Renvoie null si le code est invalide.
+  static FamiliarPalette? decode(String code) {
+    var t = code.trim();
+    if (t.startsWith(prefix)) t = t.substring(prefix.length);
+    try {
+      final v = jsonDecode(utf8.decode(base64.decode(base64.normalize(t))));
+      if (v is! List || v.length != 8) return null;
+      final hex = RegExp(r'^#[0-9a-fA-F]{6}$');
+      if (!v.every((x) => x is String && hex.hasMatch(x))) return null;
+      return FamiliarPalette.fromList([for (final x in v) hexToColor(x as String)!]);
+    } on FormatException {
+      return null;
+    }
+  }
+}
+
+/// `hsl()` de app.js (teinte en degrés, saturation et luminosité en %),
+/// arrondi à l'octet comme le dashboard.
+Color jsHsl(num h, num s, num l) {
+  final hh = ((h % 360) + 360) % 360;
+  final ss = s / 100, ll = l / 100;
+  final q = ss * math.min(ll, 1 - ll);
+  double f(int n) {
+    final k = (n + hh / 30) % 12;
+    return ll - q * math.max(-1, math.min(math.min(k - 3, 9 - k), 1));
+  }
+  int b(double x) => (x * 255).round().clamp(0, 255);
+  return Color.fromARGB(255, b(f(0)), b(f(8)), b(f(4)));
+}
+
+/// « Surprise me » : même algorithme que `surprise()` du dashboard.
+FamiliarPalette familiarSurprise([math.Random? rng]) {
+  final r = rng ?? math.Random();
+  final h = r.nextDouble() * 360, d = h + 40 + r.nextDouble() * 120;
+  return FamiliarPalette.fromList([
+    jsHsl(h, 40, 7), jsHsl(h, 35, 13), jsHsl(h, 30, 93), jsHsl(h, 15, 62),
+    jsHsl(d, 85, 62), jsHsl(h, 60, 25), jsHsl(d, 55, 22), jsHsl(h + 80, 50, 20),
+  ]);
+}
+
+/// « Couleurs du fond » : deux teintes dominantes h1, h2 (comme
+/// `themeFromWallpaper()` du dashboard), puis la même recette de couleurs.
+FamiliarPalette familiarFromHues(double h1, double h2) => FamiliarPalette.fromList([
+      jsHsl(h1, 40, 7), jsHsl(h1, 35, 13), jsHsl(h1, 25, 94), jsHsl(h1, 12, 62),
+      jsHsl(h2, 80, 62), jsHsl(h1, 60, 25), jsHsl(h2, 55, 22), jsHsl(h1 + 70, 50, 20),
+    ]);

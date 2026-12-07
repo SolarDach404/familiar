@@ -142,8 +142,7 @@ class _BudgetAppState extends ConsumerState<BudgetApp> with WidgetsBindingObserv
     final settings = ref.watch(themeProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final platform = ref.watch(platformBrightnessProvider);
-    final look = settings.lookAt(now, platform);
-    final style = BriefingStyle.resolve(look, settings.colors, animate: !settings.economy);
+    final style = settings.styleAt(now, platform);
     final locked = ref.watch(lockProvider);
     return MaterialApp.router(
       title: 'Budget',

@@ -20,7 +20,7 @@
 - [x] Import CSV / Excel
 - [x] Verrou PIN + empreinte, écran sécurisé
 - [x] Thème : 5 styles × 7 accents + Perso, code BR-, auto jour/nuit, mode économie
-- [x] Tests (78) + contraste de chaque thème
+- [x] Tests (93) + contraste de chaque thème
 - [x] Démo web + captures Playwright
 - [x] Config Android : variantes offline/online, permissions, signature hors Git
 - [x] tool/privacy_check.sh (partie code vert ; partie APK à lancer après compilation)

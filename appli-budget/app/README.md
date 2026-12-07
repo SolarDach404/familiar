@@ -27,6 +27,10 @@ Onglet **Plus** → **Style**.
   ou les couleurs d'une photo).
 - **Copier le code** (`BR-…`) pour garder ou partager un thème, **Coller un code** pour le reprendre.
 - **Automatique** : suivre le mode clair/sombre du téléphone, ou changer selon l'heure.
+- **Famille Familiar** : en haut, choisis « Familiar » pour retrouver les 9 thèmes de ton
+  dashboard (Calm, Nuit, Papier, Braise, TTY, Océan, Forêt, Rose, Contraste), ton thème
+  Perso (8 couleurs), « Surprends-moi », les fonds d'écran et le voile.
+  Un code `FD-…` copié dans ton dashboard se colle dans l'appli, et inversement.
 
 ## 4. Sauvegarder
 Onglet **Plus** → **Sauvegardes**.
