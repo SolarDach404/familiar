@@ -29,6 +29,13 @@ class SettingsScreen extends ConsumerWidget {
     final msd = int.tryParse(get('monthStartDay') ?? '') ?? 1;
     final remOn = get('dailyReminderOn') == '1';
     final remTime = get('dailyReminder') ?? '20:00';
+    final accs = [for (final b in ref.watch(accountsProvider).value ?? []) b.account];
+    // Même choix que le widget : réglage, sinon favori, sinon premier compte.
+    final wantedAcc = int.tryParse(get('widgetAccountId') ?? '');
+    final widgetAcc = (accs.where((a) => a.id == wantedAcc).firstOrNull ??
+            accs.where((a) => a.favorite).firstOrNull ??
+            accs.firstOrNull)
+        ?.id;
 
     Widget nav(IconData i, String title, String route, {String? sub}) => ListTile(
           leading: Icon(i, color: s.accent),
@@ -83,35 +90,67 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ]),
           ),
-          const SectionLabel('Sécurité'),
+          const SectionLabel('Widget d\'écran d\'accueil'),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: [
               ListTile(
-                leading: Icon(Icons.pin_rounded, color: s.accent),
-                title: Text(hasPin ? 'Changer le code PIN' : 'Activer un code PIN'),
-                onTap: () async {
-                  final pin = await _askNewPin(context);
-                  if (pin == null) return;
-                  await setPin(db, pin);
+                leading: Icon(Icons.widgets_rounded, color: s.accent),
+                title: const Text('Compte affiché'),
+                subtitle: const Text('Ajoute le widget « Solde du compte » depuis l\'écran d\'accueil du téléphone (appui long).'),
+                trailing: DropdownButton<int>(
+                  value: widgetAcc,
+                  items: [
+                    for (final a in accs) DropdownMenuItem(value: a.id, child: Text(a.name)),
+                  ],
+                  onChanged: (v) => v == null ? null : db.putSetting('widgetAccountId', '$v'),
+                ),
+              ),
+            ]),
+          ),
+          const SectionLabel('Sécurité'),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(children: [
+              SwitchListTile(
+                secondary: Icon(Icons.lock_rounded, color: s.accent),
+                value: hasPin,
+                title: const Text('Verrouiller avec un code'),
+                subtitle: Text(hasPin ? 'Activé' : 'Désactivé : l\'appli s\'ouvre sans code'),
+                onChanged: (v) async {
+                  if (v) {
+                    final pin = await _askNewPin(context);
+                    if (pin == null) return;
+                    await setPin(db, pin);
+                    if (context.mounted) toast(context, 'Code activé');
+                  } else {
+                    if (!await confirm(context, 'Retirer le code ?', "L'appli ne sera plus verrouillée.", ok: 'Retirer', danger: true)) return;
+                    await setPin(db, null);
+                  }
                   await ref.read(lockProvider.notifier).refreshSettings();
-                  if (context.mounted) toast(context, 'Code enregistré');
                 },
               ),
               if (hasPin) ...[
+                ListTile(
+                  leading: Icon(Icons.pin_rounded, color: s.accent),
+                  title: const Text('Changer le code'),
+                  onTap: () async {
+                    final pin = await _askNewPin(context);
+                    if (pin == null) return;
+                    await setPin(db, pin);
+                    await ref.read(lockProvider.notifier).refreshSettings();
+                    if (context.mounted) toast(context, 'Code enregistré');
+                  },
+                ),
                 SwitchListTile(
+                  secondary: Icon(Icons.fingerprint_rounded, color: s.accent),
                   value: bio,
-                  title: const Text('Empreinte digitale'),
+                  title: const Text('Déverrouiller aussi avec l\'empreinte'),
+                  subtitle: const Text('Le code reste possible en secours.'),
                   onChanged: kIsWeb
                       ? null
                       : (v) async {
-                          if (v) {
-                            final ok = await LocalAuthentication().isDeviceSupported();
-                            if (!ok) {
-                              if (context.mounted) toast(context, 'Pas d\'empreinte sur ce téléphone');
-                              return;
-                            }
-                          }
+                          if (v && !await _confirmBiometric(context)) return;
                           await db.putSetting('biometric', v ? '1' : '0');
                         },
                 ),
@@ -131,16 +170,6 @@ class SettingsScreen extends ConsumerWidget {
                       await ref.read(lockProvider.notifier).refreshSettings();
                     },
                   ),
-                ),
-                ListTile(
-                  leading: Icon(Icons.lock_open_rounded, color: s.danger),
-                  title: const Text('Retirer le code'),
-                  onTap: () async {
-                    if (await confirm(context, 'Retirer le code ?', "L'appli ne sera plus verrouillée.", ok: 'Retirer', danger: true)) {
-                      await setPin(db, null);
-                      await ref.read(lockProvider.notifier).refreshSettings();
-                    }
-                  },
                 ),
               ],
               SwitchListTile(
@@ -201,6 +230,30 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _reschedule(dynamic db, bool on, String time) async {
     final p = time.split(':');
     await LocalNotifier.instance.scheduleDaily(enabled: on, hour: int.parse(p[0]), minute: int.parse(p[1]));
+  }
+
+  /// Vérifie qu'une empreinte est enregistrée et la fait poser une fois.
+  Future<bool> _confirmBiometric(BuildContext context) async {
+    final auth = LocalAuthentication();
+    try {
+      final enrolled = await auth.canCheckBiometrics &&
+          (await auth.getAvailableBiometrics()).isNotEmpty;
+      if (!enrolled) {
+        if (context.mounted) {
+          toast(context, 'Aucune empreinte enregistrée : ajoute-la dans les réglages du téléphone');
+        }
+        return false;
+      }
+      final ok = await auth.authenticate(
+        localizedReason: 'Pose ton doigt pour activer l\'empreinte',
+        biometricOnly: true,
+      );
+      if (!ok && context.mounted) toast(context, 'Empreinte non reconnue');
+      return ok;
+    } catch (_) {
+      if (context.mounted) toast(context, 'Empreinte indisponible sur ce téléphone');
+      return false;
+    }
   }
 
   Future<String?> _askNewPin(BuildContext context) async {

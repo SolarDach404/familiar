@@ -100,3 +100,9 @@ Chaque choix fait sans demander, avec sa raison. Le plus récent en bas.
 - Sous-catégorie : le parent doit être du même type (aussi à la modification).
 - Récurrence : changer la date d'une récurrence change aussi son jour de référence.
 - Montant saisi de plus de 13 chiffres : refusé (null) au lieu de planter.
+- Code de verrouillage : interrupteur oui/non dans Plus > Sécurité. L'empreinte
+  ne s'active qu'après une vraie lecture d'empreinte réussie (le code reste en secours).
+- Widget d'écran d'accueil « Solde du compte » (Android natif, sans dépendance) :
+  compte choisi dans Plus > Widget (réglage `widgetAccountId`, sinon favori, sinon
+  premier). L'appli envoie le texte par le canal `budget/widget` à chaque changement.
+  Le montant est visible même si l'appli est verrouillée (choix de Solar : voir le solde).

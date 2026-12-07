@@ -26,5 +26,19 @@ class MainActivity : FlutterFragmentActivity() {
                     result.notImplemented()
                 }
             }
+        // Widget d'écran d'accueil : l'appli lui envoie le texte à afficher.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "budget/widget")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "updateWidget") {
+                    BalanceWidget.save(
+                        applicationContext,
+                        call.argument<String>("title") ?: "Budget",
+                        call.argument<String>("amount") ?: ""
+                    )
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
 }

@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/home_widget.dart';
 import 'core/notifications.dart';
 import 'data/connection/connection.dart';
 import 'data/db.dart';
@@ -48,6 +49,8 @@ Future<void> main() async {
   } else {
     if (await db.getSetting('onboarded') == null) initial = '/welcome';
     await processDueRecurring(db);
+    // Widget d'écran d'accueil : suit le solde du compte choisi.
+    watchHomeWidget(db);
     // Tâches de fond légères, sans bloquer l'affichage.
     () async {
       try {
