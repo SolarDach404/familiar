@@ -25,8 +25,14 @@ PROPS
   echo "Clé créée : android/budget-release.jks (mot de passe dans $KEYPROPS)."
 fi
 
-flutter build apk --release --flavor offline
-flutter build apk --release --flavor online --dart-define=ONLINE=true
+# Numéro de version interne (versionCode) qui augmente tout seul à chaque
+# compilation (minutes depuis 1970) : Android installe alors le nouvel APK
+# par-dessus l'ancien, sans perdre les données (même clé de signature).
+BUILD_NUMBER=${BUILD_NUMBER:-$(( $(date +%s) / 60 ))}
+echo "Numéro de compilation : $BUILD_NUMBER"
+
+flutter build apk --release --flavor offline --build-number="$BUILD_NUMBER"
+flutter build apk --release --flavor online --dart-define=ONLINE=true --build-number="$BUILD_NUMBER"
 
 mkdir -p dist
 cp build/app/outputs/flutter-apk/app-offline-release.apk dist/budget-offline.apk
