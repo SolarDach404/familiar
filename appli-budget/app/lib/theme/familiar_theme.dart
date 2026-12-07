@@ -212,7 +212,7 @@ ThemeData buildFamiliarTheme(FamiliarPalette p, {bool eco = false}) {
     useMaterial3: true,
     colorScheme: scheme,
     brightness: scheme.brightness,
-    fontFamily: mono ? FamiliarTokens.monoFamily : null,
+    fontFamily: mono ? FamiliarTokens.monoFamily : FamiliarTokens.textFamily,
     fontFamilyFallback: mono ? FamiliarTokens.monoFallback : null,
   );
   final text = base.textTheme.apply(bodyColor: p.ink, displayColor: p.ink);

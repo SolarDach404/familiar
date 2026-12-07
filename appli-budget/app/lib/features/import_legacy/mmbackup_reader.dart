@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart';
+
+import 'mmbackup_db_native.dart' if (dart.library.js_interop) 'mmbackup_db_web.dart';
 
 /// Lecteur des sauvegardes `.mmbackup` de l'ancienne appli « Gestion budget - dépenses ».
 ///
@@ -184,26 +184,7 @@ Future<MmBackupData> readMmBackup(Uint8List raw, {Directory? tempDir}) async {
       meta = (jsonDecode(utf8.decode(metaFile.content)) as Map).cast<String, Object?>();
     } catch (_) {}
   }
-  final dir = await (tempDir ?? Directory.systemTemp).createTemp('mmbackup_');
-  try {
-    final path = p.join(dir.path, dbName);
-    await File(path).writeAsBytes(dbFile.content, flush: true);
-    final Database con;
-    try {
-      con = sqlite3.open(path, mode: OpenMode.readOnly);
-    } catch (e) {
-      throw BackupError('Base illisible : $e');
-    }
-    try {
-      return _readDb(con, meta);
-    } on SqliteException catch (e) {
-      throw BackupError('Base corrompue ou format inconnu : ${e.message}');
-    } finally {
-      con.close();
-    }
-  } finally {
-    await dir.delete(recursive: true);
-  }
+  return withReadOnlyDb(dbFile.content, (q) => _readDb(q, meta), tempDir: tempDir);
 }
 
 int _indexOf(Uint8List data, List<int> pattern) {
@@ -217,11 +198,8 @@ int _indexOf(Uint8List data, List<int> pattern) {
   return -1;
 }
 
-List<Map<String, Object?>> _rows(Database con, String sql) =>
-    [for (final r in con.select(sql)) Map<String, Object?>.of(r)];
-
-MmBackupData _readDb(Database con, Map<String, Object?> meta) {
-  final userVersion = con.select('PRAGMA user_version').first.values.first as int;
+MmBackupData _readDb(SqlQuery q, Map<String, Object?> meta) {
+  final userVersion = q('PRAGMA user_version').first.values.first as int;
   final warnings = <String>[];
   if (userVersion != knownDbVersion) {
     warnings.add('Version de base $userVersion ≠ $knownDbVersion : le format a peut-être changé, vérifie l\'aperçu.');
@@ -229,37 +207,37 @@ MmBackupData _readDb(Database con, Map<String, Object?> meta) {
 
   // Liens actifs ; le plus récent (modified) gagne.
   final links = <(String, String), String>{};
-  for (final l in _rows(con,
+  for (final l in q(
       'SELECT entityType, entityUid, otherType, otherUid, modified FROM sync_link '
       'WHERE COALESCE(isRemoved,0)=0 ORDER BY modified')) {
     links[(l['entityUid'] as String, l['otherType'] as String)] = l['otherUid'] as String;
   }
 
   final settings = {
-    for (final r in _rows(con, 'SELECT uid, value FROM syncable_settings WHERE COALESCE(isRemoved,0)=0'))
+    for (final r in q( 'SELECT uid, value FROM syncable_settings WHERE COALESCE(isRemoved,0)=0'))
       r['uid'] as String: r['value'],
   };
   final defaultCurrency = (settings['defaultCurrencyCode'] as String?) ?? 'EUR';
 
   final accounts = [
-    for (final r in _rows(con,
+    for (final r in q(
         'SELECT uid, title, icon, color, currencyCode, comment, ignoreInBalance, isActive, isArchived, '
         'isFavorite, position, created, modified FROM account WHERE COALESCE(isRemoved,0)=0 ORDER BY position'))
       LegacyAccount(r),
   ];
   final stored = {
-    for (final r in _rows(con, 'SELECT uid, value FROM account_balance')) r['uid'] as String: r['value'] as int?,
+    for (final r in q( 'SELECT uid, value FROM account_balance')) r['uid'] as String: r['value'] as int?,
   };
 
   final categories = [
-    for (final r in _rows(con,
+    for (final r in q(
         'SELECT uid, title, type, icon, color, limitAmount, position, isArchived, useCount, created, modified '
         'FROM category WHERE COALESCE(isRemoved,0)=0 ORDER BY type, position'))
       LegacyCategory(r),
   ];
 
   final transactions = <LegacyTransaction>[];
-  for (final r in _rows(con,
+  for (final r in q(
       'SELECT uid, type, amountInAccountCurrency, accountCurrencyCode, amountInRealCurrency, realCurrencyCode, '
       'amountInDefaultCurrency, date, comment, created, modified FROM `transaction` '
       'WHERE COALESCE(isRemoved,0)=0 ORDER BY date, created')) {
@@ -271,7 +249,7 @@ MmBackupData _readDb(Database con, Map<String, Object?> meta) {
   }
 
   final transfers = <LegacyTransfer>[];
-  for (final r in _rows(con,
+  for (final r in q(
       'SELECT uid, fromAmount, fromCurrencyCode, toAmount, toCurrencyCode, date, comment, created, modified '
       'FROM transfer WHERE COALESCE(isRemoved,0)=0 ORDER BY date, created')) {
     final uid = r['uid'] as String;
@@ -279,12 +257,12 @@ MmBackupData _readDb(Database con, Map<String, Object?> meta) {
   }
 
   final reminders = [
-    for (final r in _rows(con,
+    for (final r in q(
         'SELECT uid, title, text, period, customPeriodData, transactionType, startDate, endDate, time, amount, '
         'enabled, addAutomatically, remindingType, standardUid FROM reminding WHERE COALESCE(isRemoved,0)=0'))
       LegacyReminder(r),
   ];
-  final rates = _rows(con, 'SELECT fromCurrencyCode, toCurrencyCode, value, modified FROM rates');
+  final rates = q( 'SELECT fromCurrencyCode, toCurrencyCode, value, modified FROM rates');
 
   // Contrôle des soldes.
   final computed = {for (final a in accounts) a.uid: 0};

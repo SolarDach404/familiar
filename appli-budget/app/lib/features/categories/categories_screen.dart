@@ -60,6 +60,7 @@ class _CategoryTabState extends ConsumerState<_CategoryTab> {
         child: tree.isEmpty
             ? const EmptyState(icon: Icons.category_rounded, text: 'Aucune catégorie. Crée la première avec le bouton +.')
             : ReorderableListView.builder(
+                buildDefaultDragHandles: false, // poignée explicite dans chaque ligne
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
                 itemCount: tree.length,
                 onReorderItem: (from, to) {

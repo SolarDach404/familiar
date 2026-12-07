@@ -48,8 +48,11 @@ abstract final class FamiliarTokens {
   /// Cadence maximale du fond animé (30 images/s).
   static const Duration backgroundFrame = Duration(milliseconds: 33);
 
-  /// Police à chasse fixe (TTY) : uniquement des polices système.
-  static const String monoFamily = 'monospace';
+  /// Police du texte : Inter, embarquée dans l'appli (assets/fonts, licence OFL).
+  static const String textFamily = 'Inter';
+
+  /// Police à chasse fixe (TTY) : JetBrains Mono embarquée (licence OFL), puis polices système.
+  static const String monoFamily = 'JetBrainsMono';
   static const List<String> monoFallback = [
     'Cascadia Mono',
     'DejaVu Sans Mono',

@@ -10,11 +10,13 @@ import 'core/dates.dart';
 import 'core/kv_store.dart';
 import 'data/connection/connection.dart';
 import 'data/database.dart';
+import 'data/demo_seed.dart';
 import 'data/planning.dart';
 import 'data/providers.dart';
 import 'data/repository.dart';
 import 'features/backup/backup_screen.dart';
 import 'features/recurring/notifications.dart';
+import 'theme/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +26,7 @@ Future<void> main() async {
   final Map<String, String> settings;
   try {
     db = AppDatabase(await openConnection());
+    if (isDemo) await seedDemo(db); // web seulement : données inventées
     settings = await Repository(db).loadSettings();
   } catch (e) {
     // Base illisible ou chiffrement indisponible : on n'ouvre JAMAIS une base en clair.
@@ -35,6 +38,7 @@ Future<void> main() async {
     databaseProvider.overrideWithValue(db),
     keyValueStoreProvider.overrideWithValue(DbKeyValueStore(Repository(db), settings)),
   ]);
+  if (isDemo) _applyDemoQuery(container);
   runApp(UncontrolledProviderScope(container: container, child: const BudgetApp()));
   unawaited(startupTasks(container));
 }
@@ -85,6 +89,15 @@ Future<void> _scheduleRecurringReminders(ProviderContainer c) async {
           r.note.isEmpty ? 'Un paiement récurrent est prévu aujourd\'hui' : '${r.note} est prévu aujourd\'hui');
     }
   }
+}
+
+/// Démo web : `?theme=nuit&route=/reports` (pour les captures automatiques).
+void _applyDemoQuery(ProviderContainer c) {
+  final q = Uri.base.queryParameters;
+  final theme = q['theme'];
+  if (theme != null) c.read(themeControllerProvider.notifier).setTheme(theme);
+  final route = q['route'];
+  if (route != null) c.read(routerProvider).go(route);
 }
 
 class _FatalError extends StatelessWidget {
