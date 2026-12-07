@@ -2,7 +2,8 @@
 
 | Fichier | Rôle |
 |---|---|
-| `PROMPT.md` | Le prompt à donner à Claude Code pour construire l'appli |
+| `PROMPT_COMPLET.md` | **Prompt autonome à copier-coller** (contient tout, format inclus) |
+| `PROMPT.md` | Version courte qui renvoie aux fichiers du dossier |
 | `SPEC_IMPORT_MMBACKUP.md` | Format de la sauvegarde `.mmbackup` de l'ancienne appli |
 | `reference/mmbackup_reader.py` | Lecteur de référence (Python, sans dépendance) avec contrôle des soldes |
 | `reference/make_fake_backup.py` | Génère une fausse sauvegarde pour les tests |
