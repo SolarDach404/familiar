@@ -492,8 +492,10 @@ class Repo {
     }
     final out = <(DateTime, int)>[];
     var running = start;
+    // Sans les prévues, la courbe s'arrête aujourd'hui (pas de plat trompeur).
+    final today = dateOnly(DateTime.now());
     for (var d = period.start;
-        d.isBefore(period.end);
+        d.isBefore(period.end) && (withPlanned || !d.isAfter(today));
         d = DateTime(d.year, d.month, d.day + 1)) {
       running += deltas[d] ?? 0;
       out.add((d, running));

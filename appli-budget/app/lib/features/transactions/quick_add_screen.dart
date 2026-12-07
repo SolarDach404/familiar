@@ -18,7 +18,11 @@ import '../categories/category_editor.dart';
 
 /// Ajout rapide : montant (clavier calculatrice) → catégorie → ✓.
 class QuickAddScreen extends ConsumerStatefulWidget {
-  const QuickAddScreen({super.key, this.txId, this.initialType = TxType.expense});
+  const QuickAddScreen({
+    super.key,
+    this.txId,
+    this.initialType = TxType.expense,
+  });
   final int? txId;
   final TxType initialType;
 
@@ -66,7 +70,8 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
       }
     }
     final accs = await repo.accounts();
-    accountId ??= (accs.where((a) => a.favorite).firstOrNull ?? accs.firstOrNull)?.id;
+    accountId ??=
+        (accs.where((a) => a.favorite).firstOrNull ?? accs.firstOrNull)?.id;
     await _loadCats();
     if (mounted) setState(() => loaded = true);
   }
@@ -107,7 +112,10 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   void _syncConverted() async {
     if (foreignCurrency == null) return;
     final accs = ref.read(accountsProvider).value ?? [];
-    final acc = accs.where((b) => b.account.id == accountId).firstOrNull?.account;
+    final acc = accs
+        .where((b) => b.account.id == accountId)
+        .firstOrNull
+        ?.account;
     final a = amount;
     if (acc == null || a == null) return;
     final rates = await ref.read(repoProvider).rateTable();
@@ -134,18 +142,24 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
       }
       accAmount = c;
     }
-    await ref.read(repoProvider).saveTransaction(TransactionsCompanion(
-          id: widget.txId == null ? const Value.absent() : Value(widget.txId!),
-          type: Value(type),
-          accountId: Value(accountId!),
-          categoryId: Value(categoryId),
-          amount: Value(accAmount),
-          originalAmount: Value(foreignCurrency == null ? null : a),
-          originalCurrency: Value(foreignCurrency),
-          date: Value(date),
-          note: Value(note.text.trim()),
-          status: Value(planned ? TxStatus.planned : TxStatus.paid),
-        ));
+    await ref
+        .read(repoProvider)
+        .saveTransaction(
+          TransactionsCompanion(
+            id: widget.txId == null
+                ? const Value.absent()
+                : Value(widget.txId!),
+            type: Value(type),
+            accountId: Value(accountId!),
+            categoryId: Value(categoryId),
+            amount: Value(accAmount),
+            originalAmount: Value(foreignCurrency == null ? null : a),
+            originalCurrency: Value(foreignCurrency),
+            date: Value(date),
+            note: Value(note.text.trim()),
+            status: Value(planned ? TxStatus.planned : TxStatus.paid),
+          ),
+        );
     final alert = type == TxType.expense
         ? await budgetAlertFor(ref.read(repoProvider), categoryId)
         : null;
@@ -158,20 +172,30 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   Widget build(BuildContext context) {
     final s = context.bs;
     final accs = ref.watch(accountsProvider).value ?? [];
-    final acc = accs.where((b) => b.account.id == accountId).firstOrNull?.account;
+    final acc = accs
+        .where((b) => b.account.id == accountId)
+        .firstOrNull
+        ?.account;
     final cur = foreignCurrency ?? acc?.currency ?? 'EUR';
     final a = amount;
     final tops = ordered;
     return AppPage(
-      title: widget.txId == null ? 'Nouvelle opération' : "Modifier l'opération",
+      title: widget.txId == null
+          ? 'Nouvelle opération'
+          : "Modifier l'opération",
       actions: [
         if (widget.txId != null)
           IconButton(
             tooltip: 'Supprimer',
             icon: Icon(Icons.delete_outline_rounded, color: s.danger),
             onPressed: () async {
-              if (await confirm(context, 'Supprimer cette opération ?', 'Elle disparaîtra du solde et des rapports.',
-                  ok: 'Supprimer', danger: true)) {
+              if (await confirm(
+                context,
+                'Supprimer cette opération ?',
+                'Elle disparaîtra du solde et des rapports.',
+                ok: 'Supprimer',
+                danger: true,
+              )) {
                 await ref.read(repoProvider).deleteTransaction(widget.txId!);
                 if (context.mounted) context.pop();
               }
@@ -180,130 +204,201 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
       ],
       body: !loaded
           ? const Center(child: CircularProgressIndicator())
-          : Column(children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  children: [
-                    Center(
-                      child: SegmentedButton<TxType>(
-                        segments: const [
-                          ButtonSegment(value: TxType.expense, label: Text('Dépense'), icon: Icon(Icons.south_east_rounded)),
-                          ButtonSegment(value: TxType.income, label: Text('Revenu'), icon: Icon(Icons.north_east_rounded)),
-                        ],
-                        selected: {type},
-                        onSelectionChanged: (v) {
-                          setState(() {
-                            type = v.first;
-                            categoryId = null;
-                          });
-                          _loadCats();
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GlassCard(
-                      hero: true,
-                      radius: 30,
-                      child: Column(children: [
-                        Text(expr.isEmpty ? '0' : expr,
-                            style: TextStyle(color: s.mute, fontSize: 16, fontFeatures: const [FontFeature.tabularFigures()])),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          child: GlowText(
-                            formatMoney(a ?? 0, cur),
-                            style: Theme.of(context).textTheme.displaySmall!.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: type == TxType.expense ? s.ink : s.ok,
-                                fontFeatures: const [FontFeature.tabularFigures()]),
-                          ),
-                        ),
-                      ]),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      ActionChip(
-                        avatar: Icon(iconFor(acc?.icon ?? 'wallet'), size: 18),
-                        label: Text(acc?.name ?? 'Compte'),
-                        onPressed: () async {
-                          final p = await pickAccount(context, accs.map((b) => b.account).toList(), selected: accountId);
-                          if (p != null) setState(() => accountId = p.id);
-                        },
-                      ),
-                      ActionChip(
-                        avatar: const Icon(Icons.event_rounded, size: 18),
-                        label: Text(_dateLabel()),
-                        onPressed: () async {
-                          final d = await showDatePicker(
-                              context: context,
-                              initialDate: date,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime(2100),
-                              locale: const Locale('fr'));
-                          if (d != null) {
+          : Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    children: [
+                      Center(
+                        child: SegmentedButton<TxType>(
+                          segments: const [
+                            ButtonSegment(
+                              value: TxType.expense,
+                              label: Text('Dépense'),
+                              icon: Icon(Icons.south_east_rounded),
+                            ),
+                            ButtonSegment(
+                              value: TxType.income,
+                              label: Text('Revenu'),
+                              icon: Icon(Icons.north_east_rounded),
+                            ),
+                          ],
+                          selected: {type},
+                          onSelectionChanged: (v) {
                             setState(() {
-                              date = d;
-                              if (d.isAfter(DateTime.now())) planned = true;
+                              type = v.first;
+                              categoryId = null;
                             });
-                          }
-                        },
-                      ),
-                      FilterChip(
-                        label: const Text('Prévue'),
-                        selected: planned,
-                        onSelected: (v) => setState(() => planned = v),
-                      ),
-                      ActionChip(
-                        avatar: const Icon(Icons.currency_exchange_rounded, size: 18),
-                        label: Text(foreignCurrency ?? 'Autre devise'),
-                        onPressed: () async {
-                          final c = await _pickCurrency(context, acc?.currency);
-                          setState(() => foreignCurrency = (c == acc?.currency) ? null : c);
-                          _syncConverted();
-                        },
-                      ),
-                    ]),
-                    if (foreignCurrency != null) ...[
-                      const SizedBox(height: 8),
-                      AmountField(controller: converted, label: 'Débité sur le compte', suffix: acc?.currency),
-                    ],
-                    const SectionLabel('Catégorie'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final c in tops)
-                          ChoiceChip(
-                            avatar: Icon(iconFor(c.icon), size: 18, color: s.readable(Color(c.color))),
-                            label: Text(c.name),
-                            selected: categoryId == c.id,
-                            onSelected: (_) => setState(() => categoryId = categoryId == c.id ? null : c.id),
-                          ),
-                        ActionChip(
-                          avatar: Icon(Icons.add_rounded, size: 18, color: s.accent),
-                          label: const Text('Nouvelle catégorie'),
-                          onPressed: () async {
-                            final id = await showCategoryEditor(context, type: type, compact: true);
-                            if (id != null) {
-                              await _loadCats();
-                              setState(() => categoryId = id);
-                            }
+                            _loadCats();
                           },
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      GlassCard(
+                        hero: true,
+                        radius: 30,
+                        child: Column(
+                          children: [
+                            Text(
+                              expr.isEmpty ? '0' : expr,
+                              style: TextStyle(
+                                color: s.mute,
+                                fontSize: 16,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              child: GlowText(
+                                formatMoney(a ?? 0, cur),
+                                style: Theme.of(context).textTheme.displaySmall!
+                                    .copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: type == TxType.expense
+                                          ? s.ink
+                                          : s.ok,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ActionChip(
+                            avatar: Icon(
+                              iconFor(acc?.icon ?? 'wallet'),
+                              size: 18,
+                            ),
+                            label: Text(acc?.name ?? 'Compte'),
+                            onPressed: () async {
+                              final p = await pickAccount(
+                                context,
+                                accs.map((b) => b.account).toList(),
+                                selected: accountId,
+                              );
+                              if (p != null) setState(() => accountId = p.id);
+                            },
+                          ),
+                          ActionChip(
+                            avatar: const Icon(Icons.event_rounded, size: 18),
+                            label: Text(_dateLabel()),
+                            onPressed: () async {
+                              final d = await showDatePicker(
+                                context: context,
+                                initialDate: date,
+                                firstDate: DateTime(2000),
+                                lastDate: DateTime(2100),
+                                locale: const Locale('fr'),
+                              );
+                              if (d != null) {
+                                setState(() {
+                                  date = d;
+                                  if (d.isAfter(DateTime.now())) planned = true;
+                                });
+                              }
+                            },
+                          ),
+                          FilterChip(
+                            label: const Text('Prévue'),
+                            selected: planned,
+                            onSelected: (v) => setState(() => planned = v),
+                          ),
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.currency_exchange_rounded,
+                              size: 18,
+                            ),
+                            label: Text(foreignCurrency ?? 'Autre devise'),
+                            onPressed: () async {
+                              final c = await _pickCurrency(
+                                context,
+                                acc?.currency,
+                              );
+                              setState(
+                                () => foreignCurrency = (c == acc?.currency)
+                                    ? null
+                                    : c,
+                              );
+                              _syncConverted();
+                            },
+                          ),
+                        ],
+                      ),
+                      if (foreignCurrency != null) ...[
+                        const SizedBox(height: 8),
+                        AmountField(
+                          controller: converted,
+                          label: 'Débité sur le compte',
+                          suffix: acc?.currency,
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: note,
-                      minLines: 1,
-                      maxLines: 3,
-                      decoration: const InputDecoration(labelText: 'Note', prefixIcon: Icon(Icons.notes_rounded)),
-                    ),
-                  ],
+                      const SectionLabel('Catégorie'),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final c in tops)
+                            ChoiceChip(
+                              avatar: Icon(
+                                iconFor(c.icon),
+                                size: 18,
+                                color: s.readable(Color(c.color)),
+                              ),
+                              label: Text(c.name),
+                              selected: categoryId == c.id,
+                              onSelected: (_) => setState(
+                                () => categoryId = categoryId == c.id
+                                    ? null
+                                    : c.id,
+                              ),
+                            ),
+                          ActionChip(
+                            avatar: Icon(
+                              Icons.add_rounded,
+                              size: 18,
+                              color: s.accent,
+                            ),
+                            label: const Text('Nouvelle catégorie'),
+                            onPressed: () async {
+                              final id = await showCategoryEditor(
+                                context,
+                                type: type,
+                                compact: true,
+                              );
+                              if (id != null) {
+                                await _loadCats();
+                                setState(() => categoryId = id);
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: note,
+                        minLines: 1,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Note',
+                          prefixIcon: Icon(Icons.notes_rounded),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              _Keypad(onKey: _key, onDone: _save),
-            ]),
+                _Keypad(onKey: _key, onDone: _save),
+              ],
+            ),
     );
   }
 
@@ -315,17 +410,22 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   }
 }
 
-Future<String?> _pickCurrency(BuildContext context, String? accountCurrency) => showModalBottomSheet<String>(
+Future<String?> _pickCurrency(BuildContext context, String? accountCurrency) =>
+    showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (c) => ListView(children: [
-        for (final code in commonCurrencies)
-          ListTile(
-            title: Text(code),
-            trailing: code == accountCurrency ? const Text('devise du compte') : null,
-            onTap: () => Navigator.pop(c, code),
-          ),
-      ]),
+      builder: (c) => ListView(
+        children: [
+          for (final code in commonCurrencies)
+            ListTile(
+              title: Text(code),
+              trailing: code == accountCurrency
+                  ? const Text('devise du compte')
+                  : null,
+              onTap: () => Navigator.pop(c, code),
+            ),
+        ],
+      ),
     );
 
 class _Keypad extends StatelessWidget {
@@ -349,10 +449,22 @@ class _Keypad extends StatelessWidget {
           padding: const EdgeInsets.all(4),
           child: Semantics(
             button: true,
-            label: switch (k) { '⌫' => 'Effacer', '÷' => 'Diviser', '×' => 'Multiplier', '−' => 'Moins', '+' => 'Plus', ',' => 'Virgule', _ => k },
+            label: switch (k) {
+              '⌫' => 'Effacer',
+              '÷' => 'Diviser',
+              '×' => 'Multiplier',
+              '−' => 'Moins',
+              '+' => 'Plus',
+              ',' => 'Virgule',
+              _ => k,
+            },
             child: Material(
-              color: op ? s.accent.withValues(alpha: 0.14) : s.sheen.withValues(alpha: 0.05),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              color: op
+                  ? s.accent.withValues(alpha: 0.14)
+                  : s.sheen.withValues(alpha: 0.05),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => onKey(k),
@@ -360,11 +472,14 @@ class _Keypad extends StatelessWidget {
                 child: SizedBox(
                   height: 50,
                   child: Center(
-                    child: Text(k,
-                        style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            color: op ? s.accent : s.ink)),
+                    child: Text(
+                      k,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: op ? s.accent : s.ink,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -377,34 +492,48 @@ class _Keypad extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
       decoration: BoxDecoration(
-        color: s.dark ? Colors.black.withValues(alpha: 0.25) : Colors.white.withValues(alpha: 0.5),
+        color: s.dark
+            ? Colors.black.withValues(alpha: 0.25)
+            : Colors.white.withValues(alpha: 0.5),
         border: Border(top: BorderSide(color: s.sheen.withValues(alpha: 0.08))),
       ),
       child: SafeArea(
         top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Column(children: [
-                for (final r in rows) Row(children: [for (final k in r) key(k)]),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(4),
-              child: SizedBox(
-                width: 64,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                  ),
-                  onPressed: onDone,
-                  child: const Icon(Icons.check_rounded, size: 32, semanticLabel: 'Enregistrer'),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final r in rows)
+                      Row(children: [for (final k in r) key(k)]),
+                  ],
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: SizedBox(
+                  width: 64,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                    ),
+                    onPressed: onDone,
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 32,
+                      semanticLabel: 'Enregistrer',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

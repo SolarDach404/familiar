@@ -1,17 +1,49 @@
-# budget
+# Budget : ton appli d'argent privée
 
-A new Flutter project.
+Pas de pub, pas de compte, pas de pistage. Tes données restent sur ton téléphone,
+dans une base chiffrée. Le style vient de ton appli Briefing.
 
-## Getting Started
+## 1. Installer l'appli sur ton téléphone
+1. Récupère le fichier `budget-offline.apk` (ou `budget-online.apk` si tu veux les taux
+   de change automatiques ; c'est la seule chose qui utilise Internet).
+2. Copie-le sur ton téléphone et touche-le.
+3. Android demande d'autoriser l'installation depuis cette source : accepte.
+4. Ouvre « Budget ».
 
-This project is a starting point for a Flutter application.
+Les deux versions peuvent être installées en même temps, mais elles ont chacune leurs données.
 
-A few resources to get you started if this is your first Flutter project:
+## 2. Importer ta sauvegarde de l'ancienne appli
+1. Au premier lancement, choisis « Importer ma sauvegarde ».
+   Plus tard : onglet **Plus** → « Importer mon ancienne appli (.mmbackup) ».
+2. Choisis ton fichier `.mmbackup`.
+3. L'appli montre un aperçu : comptes, catégories, nombre d'opérations, soldes.
+   Tu peux renommer et changer les icônes avant d'importer.
+4. Vérifie les soldes, puis touche « Importer ».
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## 3. Changer de thème
+Onglet **Plus** → **Style**.
+- **Style de surface** : Nocturne, Plasma, Verre liquide, Neumorphisme, Porcelaine (clair).
+- **Accent** : 7 couleurs de Briefing, ou **Perso** (tes 3 couleurs, « Surprends-moi »,
+  ou les couleurs d'une photo).
+- **Copier le code** (`BR-…`) pour garder ou partager un thème, **Coller un code** pour le reprendre.
+- **Automatique** : suivre le mode clair/sombre du téléphone, ou changer selon l'heure.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 4. Sauvegarder
+Onglet **Plus** → **Sauvegardes**.
+- « Créer une sauvegarde » : un fichier `.budgetbackup`, chiffré si tu mets un mot de passe.
+  **Ne perds pas ce mot de passe** : sans lui, le fichier ne s'ouvre pas.
+- Sauvegardes automatiques : dans le dossier de l'appli (`Android/data/…/files/sauvegardes`).
+  Copie-les de temps en temps sur ton PC.
+- « Restaurer » remplace toutes les données (une copie de sécurité est faite avant).
+
+## 5. Demander une nouvelle fonction plus tard
+Ouvre un nouveau fil dans ton projet Claude et écris par exemple :
+« Dans l'appli budget (dépôt familiar, dossier appli-budget/app), ajoute … ».
+Claude lit `POINT-DE-REPRISE.md` et `DECISIONS.md` pour savoir où on en est.
+
+## Pour les développeurs
+- Flutter 3.50, drift (SQLite chiffré), Riverpod, go_router, fl_chart.
+- Tests : `flutter test`. Analyse : `flutter analyze`.
+- APK signés : `tool/build_apks.sh`. Confidentialité : `tool/privacy_check.sh`.
+- Démo web (données inventées) : `flutter build web --no-web-resources-cdn`,
+  puis `?look=plasma&accent=neon&route=/reports`.

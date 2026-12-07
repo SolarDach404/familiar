@@ -1,0 +1,73 @@
+# Décisions
+
+Chaque choix fait sans demander, avec sa raison. Le plus récent en bas.
+
+## Thème
+- **Thème « Briefing » au lieu des thèmes du dashboard Familiar.** Demande de Solar
+  (« Je veux dans ce thème la » + Briefing.apk). La section 4 de PROMPT_FINAL.md
+  (9 thèmes Familiar, code `FD-`, fonds d'écran) est remplacée. Détail : THEME_BRIEFING.md.
+- **Valeurs extraites de l'APK, pas devinées.** Lecture du code compilé avec androguard
+  (jadx refusé dans le conteneur). Couleurs, intensités et recette des cartes reprises telles quelles.
+- **5 styles de surface** : les 4 de Briefing (Nocturne, Plasma, Verre liquide, Neumorphisme)
+  **+ Porcelaine**, un style clair ajouté pour « suivre le mode clair/sombre » et le mode
+  automatique jour/nuit. Briefing n'a que des styles sombres.
+- **7 accents de Briefing + Perso** (3 couleurs libres, « Surprends-moi », couleurs d'une photo).
+- **Code de thème `BR-`** (base64url d'un JSON `{look, p, a, b}`) au lieu de `FD-`,
+  puisque le thème n'est plus celui du dashboard.
+- **Pas de fonds d'écran** : Briefing n'en a pas ; le fond est le dégradé « aurore » animé.
+- **Police système** (Roboto sur Android), comme Briefing qui n'embarque aucune police.
+- **Contraste** : test automatique pour chaque style × accent (texte AA 4,5:1, accent 3:1).
+  Tout passe. En clair, l'accent est assombri automatiquement s'il manque de contraste.
+  Correction faite : la « surface de carte » utilisée pour ce calcul était fausse en clair.
+- **Mode économie** et « réduire les animations » coupent l'aurore animée.
+
+## Données
+- **Montants en centimes (entiers)** pour toutes les devises, y compris JPY (×100 aussi) :
+  un seul format, pas d'arrondi flottant.
+- **Taux de change en millionièmes** (1,08 → 1 080 000).
+- **Base drift chiffrée** (SQLite3 Multiple Ciphers), clé aléatoire dans le Keystore
+  (flutter_secure_storage).
+- **Sous-catégories sur un niveau**, réordonnancement des catégories principales seulement.
+- **Récurrences** : le jour du mois vient de la date de début (un « le 31 » repasse au 31
+  après février). Les échéances dues sont créées au lancement : payées (mode auto) ou
+  « prévues » à confirmer (mode rappel).
+- **Courbe du solde** arrêtée à aujourd'hui (sinon un long plat trompeur jusqu'à la fin du mois).
+
+## Import .mmbackup
+- **Lecture seule**, dans une transaction : tout ou rien.
+- Tables jamais lues : user, user_profile, sync_*, in_remote_settings, app_notifications_*,
+  android_metadata.
+- **Récurrences de l'ancienne appli non importées** sauf le rappel quotidien (devient le
+  réglage « Rappel quotidien ») : leur format n'est pas documenté. Les autres sont comptées
+  et signalées.
+- Réimport : mise à jour par identifiant d'origine (legacyUid), pas de doublons.
+- **La vraie sauvegarde n'était pas dans le conteneur** : import testé avec la fausse
+  sauvegarde et comparé au lecteur Python de référence. À tester avec la vraie.
+
+## Sauvegardes
+- Format `.budgetbackup` : zip + JSON, chiffrement **AES-256-GCM**, clé **PBKDF2-HMAC-SHA256
+  600 000 tours**. Argon2id non retenu : pas de paquet Dart pur assez sûr et rapide sur téléphone.
+- **Sauvegardes auto** dans le dossier de l'appli (Android/data/…/files/sauvegardes),
+  N dernières gardées. Copie de sécurité automatique avant chaque restauration.
+- Restauration = **remplacement complet** (pas de mélange).
+
+## Sécurité
+- Code PIN : SHA-256 itéré 20 000 fois avec sel aléatoire. Empreinte via local_auth.
+- FLAG_SECURE activé par défaut (aperçu masqué, captures bloquées), désactivable.
+- `allowBackup=false` + règles d'extraction vides : rien ne part dans la sauvegarde Google.
+
+## Android
+- Deux variantes : **offline** (aucune permission INTERNET) et **online** (INTERNET pour
+  api.frankfurter.dev seulement, compilée avec `--dart-define=ONLINE=true`).
+  Les deux s'installent côte à côte (`fr.solar.budget` et `fr.solar.budget.online`).
+- Notifications : rappels programmés un par un (30 jours d'avance, reprogrammés à chaque
+  lancement) plutôt qu'une répétition native, pour respecter l'heure choisie.
+- Signature : clé locale créée par `tool/build_apks.sh`, hors Git.
+
+## Outils
+- **Démo web** (`flutter build web`) avec données inventées, uniquement pour les captures.
+  Paramètres `?look=&accent=&route=`. Jamais de vraies données.
+- Avertissements « material.dart est obsolète » (Flutter 3.47+, passage à `material_ui`)
+  laissés tels quels : migration hors sujet, sans effet sur l'appli.
+- **Pas de pull request** : PROMPT_FINAL dit « pas de PR sauf si je la demande ». Travail
+  poussé sur la branche `claude/appli-budget-briefing`.
