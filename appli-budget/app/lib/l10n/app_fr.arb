@@ -1,0 +1,12 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Mon budget",
+  "@appTitle": {"description": "Nom de l'appli (titre de la tâche Android)"},
+  "tabHome": "Accueil",
+  "tabTransactions": "Opérations",
+  "tabReports": "Rapports",
+  "tabMore": "Plus",
+  "addExpense": "Ajouter une dépense",
+  "lockTitle": "Appli verrouillée",
+  "dailyReminderBody": "Pense à noter tes dépenses du jour."
+}

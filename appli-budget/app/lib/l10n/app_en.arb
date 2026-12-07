@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "appTitle": "My budget",
+  "tabHome": "Home",
+  "tabTransactions": "Transactions",
+  "tabReports": "Reports",
+  "tabMore": "More",
+  "addExpense": "Add an expense",
+  "lockTitle": "App locked",
+  "dailyReminderBody": "Remember to log today's spending."
+}

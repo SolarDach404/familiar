@@ -24,6 +24,11 @@ class DbKeyValueStore extends KeyValueStore {
   @override
   String? get(String key) => _cache[key];
 
+  /// Remplace tout le cache (après une restauration, la table settings a changé).
+  void replaceAll(Map<String, String> values) => _cache
+    ..clear()
+    ..addAll(values);
+
   @override
   Future<void> set(String key, String? value) async {
     value == null ? _cache.remove(key) : _cache[key] = value;

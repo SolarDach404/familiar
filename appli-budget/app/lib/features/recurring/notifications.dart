@@ -65,6 +65,22 @@ class Notifications {
     );
   }
 
+  /// Notification unique à une date précise (rappel d'un paiement récurrent).
+  Future<void> scheduleAt(int id, DateTime at, String title, String body) async {
+    if (kIsWeb) return;
+    await init();
+    final when = tz.TZDateTime.from(at, tz.local);
+    if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
+    await _plugin.zonedSchedule(
+      id: id,
+      scheduledDate: when,
+      notificationDetails: _details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      title: title,
+      body: body,
+    );
+  }
+
   Future<void> cancel(int id) async {
     if (kIsWeb) return;
     await init();

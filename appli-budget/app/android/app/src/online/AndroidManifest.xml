@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Version « online » : Internet UNIQUEMENT pour les taux de change BCE (api.frankfurter.app),
+         désactivé par défaut dans l'appli. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+</manifest>

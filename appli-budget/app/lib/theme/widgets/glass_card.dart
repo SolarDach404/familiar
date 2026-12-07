@@ -41,7 +41,11 @@ class GlassCard extends StatelessWidget {
       type: MaterialType.transparency,
       child: onTap == null
           ? Padding(padding: padding, child: child)
-          : InkWell(onTap: onTap, borderRadius: br, child: Padding(padding: padding, child: child)),
+          : InkWell(
+              onTap: onTap,
+              borderRadius: br,
+              child: Padding(padding: padding, child: child),
+            ),
     );
     // Bordure peinte au premier plan, par-dessus le verre.
     final content = DecoratedBox(

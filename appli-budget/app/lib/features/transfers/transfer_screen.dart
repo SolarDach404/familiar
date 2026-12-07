@@ -53,7 +53,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
             from: from, to: to, fromAmount: cents, toAmount: received, day: dayKey(_day), note: _note.text.trim());
       if (mounted) Navigator.pop(context, true);
     } on FormatException {
-      toast(context, 'Montant invalide');
+      if (mounted) toast(context, 'Montant invalide');
     }
   }
 

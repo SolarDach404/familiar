@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -77,6 +78,7 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, {Account? account}
   final name = TextEditingController(text: account?.name ?? '');
   final currency = TextEditingController(text: account?.currency ?? ref.read(mainCurrencyProvider));
   final note = TextEditingController(text: account?.note ?? '');
+  final opening = TextEditingController();
   var icon = account?.icon ?? 'account_balance_wallet';
   var inTotal = account?.includeInTotal ?? true;
   var favorite = account?.favorite ?? false;
@@ -103,6 +105,12 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, {Account? account}
                 maxLength: 3,
                 decoration: const InputDecoration(labelText: 'Devise (EUR, USD…)', helperText: 'Non modifiable ensuite'),
               ),
+              if (account == null)
+                TextField(
+                  controller: opening,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                  decoration: const InputDecoration(labelText: 'Solde actuel (facultatif)', hintText: '0,00'),
+                ),
               Wrap(spacing: 6, children: [
                 for (final k in _accountIcons)
                   IconButton(
@@ -147,7 +155,7 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, {Account? account}
   }
   if (account == null) {
     final cur = currency.text.trim().toUpperCase();
-    await repo.addAccount(AccountsCompanion.insert(
+    final id = await repo.addAccount(AccountsCompanion.insert(
       name: name.text.trim(),
       icon: Value(icon),
       currency: Value(cur.length == 3 ? cur : 'EUR'),
@@ -155,6 +163,22 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, {Account? account}
       favorite: Value(favorite),
       note: Value(note.text.trim()),
     ));
+    // Solde de départ = une opération sans catégorie, datée d'aujourd'hui.
+    var start = 0;
+    try {
+      start = opening.text.trim().isEmpty ? 0 : parseCents(opening.text);
+    } on FormatException {
+      start = 0;
+    }
+    if (start != 0) {
+      await repo.addTransaction(TransactionsCompanion.insert(
+        type: start < 0 ? TxType.expense : TxType.income,
+        accountId: id,
+        amount: start.abs(),
+        day: dayKey(today()),
+        note: const Value('Solde de départ'),
+      ));
+    }
   } else {
     await repo.updateAccount(account.copyWith(
       name: name.text.trim(),

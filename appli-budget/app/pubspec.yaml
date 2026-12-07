@@ -37,6 +37,7 @@ dependencies:
   # Taux de change (version « online » seulement, désactivé par défaut)
   http: ^1.6.0
   intl: ^0.20.2
+  cupertino_ui: ^1.1.7
 
 dev_dependencies:
   flutter_test:
