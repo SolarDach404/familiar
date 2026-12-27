@@ -60,6 +60,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                 enableSuggestions: false,
                 minLines: 1,
                 maxLines: 3,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
                 decoration: InputDecoration(labelText: 'Code de liaison', errorText: _error, errorMaxLines: 3),
               ),
               FilledButton(onPressed: _link, child: const Text('Relier')),

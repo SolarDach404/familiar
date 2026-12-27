@@ -97,6 +97,30 @@ void main() {
     expect(sent, hasLength(2));
   });
 
+  test('réponse bloquée : le délai libère les envois suivants', () async {
+    final normal = SecondBrainSync.timeout;
+    SecondBrainSync.timeout = const Duration(milliseconds: 100);
+    addTearDown(() => SecondBrainSync.timeout = normal);
+    final (c, _) = await open(settings: {syncCodeKey: code});
+    gate = Completer<void>();
+    await wait(400);
+    expect(c.read(secondBrainProvider).sending, isFalse);
+    expect(c.read(secondBrainProvider).error, contains('connexion'));
+    gate = null;
+    c.read(secondBrainProvider.notifier).sendNow();
+    await wait(300);
+    expect(sent, hasLength(2));
+    expect(c.read(secondBrainProvider).error, isNull);
+  });
+
+  test('sauvegarde impossible : ce n\'est pas annoncé comme une panne de connexion', () async {
+    final (c, repo) = await open(settings: {syncCodeKey: code});
+    await repo.db.customStatement('DROP TABLE rates');
+    await wait(300);
+    expect(sent, isEmpty);
+    expect(c.read(secondBrainProvider).error, contains('préparer'));
+  });
+
   test('clé refusée : message clair ; délier arrête tout', () async {
     final (c, repo) = await open(settings: {syncCodeKey: code});
     answer = 401;

@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -53,6 +54,8 @@ class SyncStatus {
 class SecondBrainSync extends Notifier<SyncStatus> {
   static const settle = Duration(seconds: 1);
   static const retry = Duration(minutes: 1);
+  @visibleForTesting
+  static Duration timeout = const Duration(seconds: 30);
 
   SyncLink? _link;
   Timer? _timer;
@@ -102,20 +105,29 @@ class SecondBrainSync extends Notifier<SyncStatus> {
     String? error;
     var again = false;
     try {
+      final Uint8List body;
+      try {
+        body = await exportBackup(ref.read(databaseProvider));
+      } catch (e) {
+        debugPrint('Second cerveau, préparation : $e');
+        throw const _PreparationFailed();
+      }
       final request = http.Request('POST', link.uri)
         ..followRedirects = false
         ..headers['authorization'] = 'Bearer ${link.key}'
         ..headers['content-type'] = 'application/octet-stream'
-        ..bodyBytes = await exportBackup(ref.read(databaseProvider));
-      final response = await http.Response.fromStream(
-        await ref.read(syncClientProvider).send(request).timeout(const Duration(seconds: 30)),
-      );
+        ..bodyBytes = body;
+      // Le délai couvre aussi la lecture de la réponse : un envoi bloqué ne doit pas empêcher les suivants.
+      final response =
+          await ref.read(syncClientProvider).send(request).then(http.Response.fromStream).timeout(timeout);
       if (response.statusCode == 401) {
         error = 'Le site ne reconnaît plus ce code. Crée-en un nouveau dans ses réglages.';
       } else if (response.statusCode != 200) {
         error = _serverMessage(response) ?? 'Le site a répondu une erreur (${response.statusCode}).';
         again = response.statusCode >= 500;
       }
+    } on _PreparationFailed {
+      error = 'L\'appli n\'a pas pu préparer l\'envoi. Il reprendra au prochain changement.';
     } catch (_) {
       error = 'Pas de connexion. Nouvel essai automatique dans une minute.';
       again = true;
@@ -155,6 +167,10 @@ class SecondBrainSync extends Notifier<SyncStatus> {
     await settings.set(syncCodeKey, null);
     await settings.set(syncLastKey, null);
   }
+}
+
+class _PreparationFailed implements Exception {
+  const _PreparationFailed();
 }
 
 final secondBrainProvider = NotifierProvider<SecondBrainSync, SyncStatus>(SecondBrainSync.new);
