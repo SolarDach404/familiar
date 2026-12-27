@@ -62,7 +62,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     const routes = [
       '/add', '/search', '/accounts', '/transfer', '/categories', '/budgets', '/recurring', '/forecast', //
-      '/currencies', '/settings/style', '/settings/gallery', '/settings/security', '/backup', '/import/mmbackup',
+      '/currencies', '/settings/style', '/settings/gallery', '/settings/security', '/sync', '/backup', '/import/mmbackup',
       '/import/csv', '/transactions?category=0',
     ];
     for (final r in routes) {

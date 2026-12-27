@@ -16,6 +16,7 @@ import 'data/providers.dart';
 import 'data/repository.dart';
 import 'features/backup/backup_screen.dart';
 import 'features/recurring/notifications.dart';
+import 'features/sync/second_brain.dart';
 import 'theme/briefing.dart';
 import 'theme/theme_controller.dart';
 
@@ -41,6 +42,7 @@ Future<void> main() async {
   ]);
   if (isDemo) _applyDemoQuery(container);
   runApp(UncontrolledProviderScope(container: container, child: const BudgetApp()));
+  container.listen(secondBrainProvider, (_, _) {}); // envoi vers le site, si l'appli est reliée
   unawaited(startupTasks(container));
 }
 

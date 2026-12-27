@@ -4,7 +4,9 @@ Appli Android de suivi de budget, **100 % locale et privée**. Lire `ARCHITECTUR
 
 ## Règles non négociables
 - Flavor `offline` (par défaut) : **jamais** de permission INTERNET. `android/app/src/offline/AndroidManifest.xml` la retire ; `tool/privacy_check.sh` le vérifie sur l'APK.
-- Flavor `online` : Internet **uniquement** pour les taux BCE (`lib/features/currencies/online_rates.dart`), désactivé par défaut, n'envoie que des codes de devises.
+- Flavor `online` : Internet **uniquement** pour deux usages, éteints par défaut :
+  - les taux BCE (`lib/features/currencies/online_rates.dart`), qui n'envoient que des codes de devises ;
+  - l'envoi vers le site « second cerveau » de l'utilisateur (`lib/features/sync/second_brain.dart`), en HTTPS, seulement après avoir collé un code de liaison. L'adresse et la clé viennent de ce code : jamais dans le dépôt (il est public).
 - Aucun paquet de pub / pistage / analytics / crash-reporting (liste noire dans `tool/privacy_check.sh`).
 - Base drift **chiffrée** (sqlite3mc, `hooks: user_defines` dans `pubspec.yaml`), clé aléatoire dans le Keystore (flutter_secure_storage). Ne jamais ouvrir une base en clair.
 - `android:allowBackup="false"` + `data_extraction_rules.xml`. `FLAG_SECURE` par défaut (désactivable).
