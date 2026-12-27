@@ -53,7 +53,8 @@ class SyncStatus {
 
 class SecondBrainSync extends Notifier<SyncStatus> {
   static const settle = Duration(seconds: 1);
-  static const retry = Duration(minutes: 1);
+  @visibleForTesting
+  static Duration retry = const Duration(minutes: 1);
   @visibleForTesting
   static Duration timeout = const Duration(seconds: 30);
 
@@ -127,7 +128,8 @@ class SecondBrainSync extends Notifier<SyncStatus> {
         again = response.statusCode >= 500;
       }
     } on _PreparationFailed {
-      error = 'L\'appli n\'a pas pu préparer l\'envoi. Il reprendra au prochain changement.';
+      error = 'L\'appli n\'a pas pu préparer l\'envoi. Nouvel essai automatique dans une minute.';
+      again = true;
     } catch (_) {
       error = 'Pas de connexion. Nouvel essai automatique dans une minute.';
       again = true;

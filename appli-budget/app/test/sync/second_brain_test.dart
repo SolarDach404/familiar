@@ -113,12 +113,19 @@ void main() {
     expect(c.read(secondBrainProvider).error, isNull);
   });
 
-  test('sauvegarde impossible : ce n\'est pas annoncé comme une panne de connexion', () async {
+  test('sauvegarde impossible : annoncée comme telle, puis nouvel essai tout seul', () async {
+    final normal = SecondBrainSync.retry;
+    SecondBrainSync.retry = const Duration(milliseconds: 600);
+    addTearDown(() => SecondBrainSync.retry = normal);
     final (c, repo) = await open(settings: {syncCodeKey: code});
-    await repo.db.customStatement('DROP TABLE rates');
+    await repo.db.customStatement('ALTER TABLE rates RENAME TO rates_absente');
     await wait(300);
     expect(sent, isEmpty);
     expect(c.read(secondBrainProvider).error, contains('préparer'));
+    await repo.db.customStatement('ALTER TABLE rates_absente RENAME TO rates');
+    await wait(900);
+    expect(sent, hasLength(1));
+    expect(c.read(secondBrainProvider).error, isNull);
   });
 
   test('clé refusée : message clair ; délier arrête tout', () async {

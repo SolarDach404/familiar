@@ -71,7 +71,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         ),
         const SectionTitle('Ce qui est envoyé'),
         const GlassCard(
-          child: Text('Tes comptes, tes opérations avec leurs notes, tes virements, tes catégories, tes budgets et tes réglages. '
+          child: Text('Tes comptes, tes opérations avec leurs notes, tes virements, tes paiements récurrents, tes catégories, tes budgets et tes réglages. '
               'L\'envoi est chiffré et va seulement à l\'adresse contenue dans ton code. Ton code PIN ne part jamais.'),
         ),
       ]),
