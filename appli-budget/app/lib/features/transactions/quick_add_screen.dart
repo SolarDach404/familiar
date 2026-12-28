@@ -415,6 +415,6 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
         ],
       ),
     );
-    if (v != null) setState(() => _foreignCurrency = v.length == 3 ? v : null);
+    if (v != null) setState(() => _foreignCurrency = isCurrencyCode(v) ? v : null);
   }
 }

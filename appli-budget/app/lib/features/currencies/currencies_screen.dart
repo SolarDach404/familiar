@@ -34,7 +34,7 @@ class CurrenciesScreen extends ConsumerWidget {
           trailing: Text(main, style: Theme.of(context).textTheme.titleMedium),
           onTap: () async {
             final v = await _ask(context, 'Devise principale', main);
-            if (v != null && v.length == 3) await ref.read(appSettingsProvider.notifier).set('mainCurrency', v);
+            if (v != null && isCurrencyCode(v)) await ref.read(appSettingsProvider.notifier).set('mainCurrency', v);
           },
         ),
         if (onlineFlavor) ...[
@@ -129,7 +129,7 @@ class CurrenciesScreen extends ConsumerWidget {
     if (ok != true) return;
     try {
       final f = from.text.trim().toUpperCase(), t = to.text.trim().toUpperCase();
-      if (f.length != 3 || t.length != 3 || f == t) throw const FormatException();
+      if (!isCurrencyCode(f) || !isCurrencyCode(t) || f == t) throw const FormatException();
       await ref.read(repositoryProvider).setRate(f, t, Rate.parse(value.text));
     } on FormatException {
       if (context.mounted) toast(context, 'Taux invalide');

@@ -7,7 +7,7 @@ Il existe deux versions (même appli, mêmes écrans) :
 | Version | Internet | Pour qui |
 |---|---|---|
 | **offline** (conseillée) | Aucune permission Internet. Rien ne peut sortir du téléphone. | Tout le monde. |
-| **online** | Seulement pour récupérer les taux de change de la Banque centrale européenne, si tu l'actives dans *Plus → Devises*. Seuls des codes de devises (EUR, USD…) sont envoyés. | Si tu as des comptes en plusieurs devises et que tu ne veux pas taper les taux. |
+| **online** | Deux usages, éteints par défaut : les taux de change de la Banque centrale européenne (*Plus → Devises*, seuls des codes de devises partent) et l'envoi automatique vers ton site « second cerveau » (*Plus → Relier au second cerveau*). | Si tu veux voir tes comptes en direct sur ton site, ou si tu as plusieurs devises. |
 
 Les deux versions ont le même identifiant : tu peux passer de l'une à l'autre sans perdre tes données (installe simplement l'autre APK par-dessus). Tu ne peux pas avoir les deux en même temps.
 

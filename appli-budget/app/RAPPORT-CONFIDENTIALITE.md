@@ -6,7 +6,8 @@ Vérifié le 7 décembre 2026 sur les APK `app-offline-release.apk` et `app-onli
 
 - **Aucun compte, aucune pub, aucun traceur, aucune statistique d'usage, aucun rapport de plantage envoyé.**
 - **Version offline : l'appli ne peut pas aller sur Internet** (la permission n'existe pas dans l'APK ; Android bloque toute connexion).
-- **Version online : une seule adresse**, `api.frankfurter.app` (taux de la Banque centrale européenne), **seulement si tu l'actives** dans *Devises*, et **seulement des codes de devises** sont envoyés (ex. `from=EUR&to=USD,CHF`). Jamais de montant, de nom de compte ou de catégorie.
+- **Version online : deux usages, éteints par défaut.** D'abord `api.frankfurter.app` (taux de la Banque centrale européenne), **seulement si tu l'actives** dans *Devises*, et **seulement des codes de devises** sont envoyés (ex. `from=EUR&to=USD,CHF`). Jamais de montant, de nom de compte ou de catégorie.
+- **Second usage (depuis la 1.1.0) : ton site « second cerveau »**, seulement si tu colles un code de liaison dans *Plus → Relier au second cerveau*. Tes comptes, opérations, notes, catégories, budgets et réglages partent alors en HTTPS vers ce site, et nulle part ailleurs. Le code PIN et la clé de liaison ne sont jamais dans l'envoi. Depuis la 1.2.0, l'appli reçoit aussi de ce site les tickets de caisse que tu y as photographiés, et les ajoute en dépenses ; elle ne reçoit rien d'autre. *Délier* arrête tout.
 
 ## Ce que l'appli a le droit de faire (permissions Android de l'APK offline)
 
@@ -42,7 +43,7 @@ La version online a en plus `INTERNET`, et rien d'autre.
 
 140 paquets au total (dont outils de développement), listés par `tool/privacy_check.sh`. Le script échoue si l'un d'eux appartient à la liste noire : Firebase, Google Mobile Ads / AdMob, Sentry, AppsFlyer, Facebook, Amplitude, Mixpanel, Crashlytics, Bugsnag, Datadog, OneSignal, Branch, Flurry, Adjust, Unity Ads, AppLovin, ironSource, PostHog, Instabug, New Relic, Smartlook, UXCam, Google Sign-In, Play Install Referrer, et tout paquet contenant « analytics ». **Résultat : aucun.**
 
-Seul paquet réseau : `http` (utilisé uniquement par la fonction des taux BCE ; inutilisable dans la version offline faute de permission).
+Seul paquet réseau : `http` (taux BCE et envoi vers ton site ; inutilisable dans la version offline faute de permission).
 
 ## Limites honnêtes
 

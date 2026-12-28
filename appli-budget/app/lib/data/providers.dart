@@ -47,6 +47,7 @@ class AppSettings extends Notifier<Map<String, String>> {
   static const _keys = [
     'mainCurrency', 'monthStartDay', 'onboarded', 'reminder.daily.enabled', 'reminder.daily.time', //
     'security.lockEnabled', 'security.biometric', 'security.lockDelaySec', 'security.flagSecure',
+    'security.sync.code', 'security.sync.last',
     'rates.online', 'backup.auto', 'backup.keep', 'backup.dir', 'backup.last',
   ];
 

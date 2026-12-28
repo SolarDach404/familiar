@@ -111,6 +111,7 @@ class SettingsScreen extends ConsumerWidget {
       GlassCard(
         padding: const EdgeInsets.all(4),
         child: Column(children: [
+          if (onlineFlavor) link(Icons.sync_rounded, 'Relier au second cerveau', '/sync', subtitle: 'Envoi automatique vers ton site'),
           link(Icons.backup_rounded, 'Sauvegardes et export', '/backup'),
           link(Icons.move_to_inbox_rounded, 'Importer mon ancienne appli (.mmbackup)', '/import/mmbackup'),
           link(Icons.table_view_rounded, 'Importer un fichier CSV', '/import/csv'),
@@ -120,8 +121,9 @@ class SettingsScreen extends ConsumerWidget {
       GlassCard(
         child: Text(
           onlineFlavor
-              ? 'Version « en ligne » : Internet sert UNIQUEMENT à récupérer les taux de change de la BCE, '
-                  'si tu l\'actives dans Devises. Seuls des codes de devises sont envoyés. '
+              ? 'Version « en ligne » : Internet sert seulement à deux choses, éteintes tant que tu ne les actives pas. '
+                  'Les taux de change de la BCE (seuls des codes de devises partent) et l\'envoi vers ton second cerveau '
+                  '(tes comptes et opérations, vers ton site uniquement). '
                   'Aucune publicité, aucun traceur, aucun compte. Base chiffrée sur le téléphone.'
               : 'Version « hors ligne » : l\'appli n\'a pas la permission Internet. '
                   'Rien ne sort de ton téléphone. Aucune publicité, aucun traceur, aucun compte. '

@@ -1,5 +1,8 @@
 import 'package:intl/intl.dart';
 
+/// Code de devise à trois lettres majuscules (EUR, USD…).
+bool isCurrencyCode(String s) => RegExp(r'^[A-Z]{3}$').hasMatch(s);
+
 /// Une somme d'argent : un nombre entier de centimes + un code devise ISO 4217.
 ///
 /// Règle du projet : jamais de `double` pour l'argent. Les conversions

@@ -23,6 +23,7 @@ import 'features/security/security_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/settings/style_screen.dart';
 import 'features/settings/theme_gallery_screen.dart';
+import 'features/sync/sync_screen.dart';
 import 'features/transactions/quick_add_screen.dart';
 import 'features/transactions/transactions_screen.dart';
 import 'features/transfers/transfer_screen.dart';
@@ -91,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings/style', builder: (_, _) => const StyleScreen()),
       GoRoute(path: '/settings/gallery', builder: (_, _) => const ThemeGalleryScreen()),
       GoRoute(path: '/settings/security', builder: (_, _) => const SecurityScreen()),
+      GoRoute(path: '/sync', builder: (_, _) => const SyncScreen()),
       GoRoute(path: '/backup', builder: (_, _) => const BackupScreen()),
       GoRoute(path: '/import/mmbackup', builder: (_, _) => const ImportLegacyScreen()),
       GoRoute(path: '/import/csv', builder: (_, _) => const CsvImportScreen()),

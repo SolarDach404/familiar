@@ -2,7 +2,7 @@
 ///
 /// Format : archive ZIP contenant
 /// - `manifest.json` : `{"format":"budgetbackup","formatVersion":1,"createdAt":…,
-///   "appVersion":"1.0.0","schemaVersion":2,"sha256":…,"encrypted":bool,"kdf":{…}}` ;
+///   "appVersion":"1.2.0","schemaVersion":2,"sha256":…,"encrypted":bool,"kdf":{…}}` ;
 /// - `data.json` (ou `data.json.enc` si un mot de passe est donné) :
 ///   `{"schemaVersion":2,"tables":{"accounts":[…], …}}`.
 ///
@@ -27,7 +27,7 @@ export 'backup_crypto.dart' show defaultKdfIterations;
 const String backupExtension = '.budgetbackup';
 const String backupFormat = 'budgetbackup';
 const int backupFormatVersion = 1;
-const String backupAppVersion = '1.0.0';
+const String backupAppVersion = '1.2.0';
 
 /// Dernière version de schéma que cette version de l'appli sait restaurer.
 const int supportedSchemaVersion = 2;
