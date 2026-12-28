@@ -40,7 +40,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   /// Catégories modèles (si aucune) + premier compte + solde de départ, en une seule transaction.
   Future<void> _create() async {
     final cur = _currency.text.trim().toUpperCase();
-    final currency = RegExp(r'^[A-Z]{3}$').hasMatch(cur) ? cur : 'EUR';
+    final currency = isCurrencyCode(cur) ? cur : 'EUR';
     final repo = ref.read(repositoryProvider);
     await ref.read(databaseProvider).transaction(() async {
       await ref.read(categoryRepositoryProvider).seedDefaults();

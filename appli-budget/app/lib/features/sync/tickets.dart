@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 
+import '../../core/money.dart';
 import '../../data/database.dart';
 import '../../data/repository.dart';
 
@@ -30,7 +31,7 @@ class Ticket {
                 'day': final String day,
                 'amount': final int amount,
                 'currency': final String currency,
-              } when id.isNotEmpty && amount > 0 && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day) && DateTime.tryParse(day) != null)
+              } when id.isNotEmpty && amount > 0 && isCurrencyCode(currency) && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day) && DateTime.tryParse(day) != null)
             Ticket(
               id: id,
               day: day,

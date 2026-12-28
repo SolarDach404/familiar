@@ -159,7 +159,7 @@ Future<void> editAccount(BuildContext context, WidgetRef ref, {Account? account}
     final id = await repo.addAccount(AccountsCompanion.insert(
       name: name.text.trim(),
       icon: Value(icon),
-      currency: Value(cur.length == 3 ? cur : 'EUR'),
+      currency: Value(isCurrencyCode(cur) ? cur : 'EUR'),
       includeInTotal: Value(inTotal),
       favorite: Value(favorite),
       note: Value(note.text.trim()),

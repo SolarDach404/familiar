@@ -19,7 +19,7 @@ void main() {
 
   test('un ticket mal formé est ignoré, les autres passent', () {
     final tickets = Ticket.readAll('{"tickets":[{"id":"a","day":"2026-12-28","amount":2550,"currency":"EUR","label":"Boulangerie","categoryId":null},'
-        '{"id":"b","day":"hier","amount":1,"currency":"EUR"},{"id":"c","day":"2026-12-28","amount":-5,"currency":"EUR"},{"id":"d"},3]}');
+        '{"id":"b","day":"hier","amount":1,"currency":"EUR"},{"id":"c","day":"2026-12-28","amount":-5,"currency":"EUR"},{"id":"d"},{"id":"e","day":"2026-12-28","amount":1,"currency":"12A"},3]}');
     expect(tickets.map((t) => t.id), ['a']);
     expect(tickets.single.label, 'Boulangerie');
   });
