@@ -105,7 +105,7 @@ class _AccountCard extends StatelessWidget {
     return GlassCard(
       tint: s.readable(Color(a.color)),
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-      onTap: () => context.push('/ops?account=${a.id}'),
+      onTap: () => context.push('/list?account=${a.id}'),
       onLongPress: () => showAccountEditor(context, existing: a),
       child: Row(children: [
         IconBadge(icon: iconFor(a.icon), color: Color(a.color), size: 44),
@@ -164,6 +164,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
   late bool includeInTotal = a?.includeInTotal ?? true;
   late bool favorite = a?.favorite ?? false;
   late bool archived = a?.archived ?? false;
+  bool saving = false;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +188,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
           ),
           if (a == null) ...[
             const SizedBox(height: 12),
-            AmountField(controller: initial, label: 'Solde de départ (facultatif)', suffix: cur),
+            AmountField(controller: initial, label: 'Solde de départ (facultatif)', suffix: cur, signed: true),
           ],
           const SizedBox(height: 4),
           SwitchListTile(value: includeInTotal, onChanged: (v) => setState(() => includeInTotal = v), title: const Text('Compter dans le total')),
@@ -211,7 +212,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
           const SizedBox(height: 12),
           TextField(controller: note, decoration: const InputDecoration(labelText: 'Note')),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _save, child: const Text('Enregistrer')),
+          FilledButton(onPressed: saving ? null : _save, child: const Text('Enregistrer')),
           if (a != null) ...[
             const SizedBox(height: 8),
             TextButton(
@@ -237,6 +238,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
       toast(context, 'Donne un nom au compte');
       return;
     }
+    setState(() => saving = true);
     final repo = ref.read(repoProvider);
     final main = await repo.mainCurrency();
     final id = await repo.saveAccount(AccountsCompanion(

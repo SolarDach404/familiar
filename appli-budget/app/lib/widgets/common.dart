@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/money.dart';
 import '../core/period.dart';
@@ -136,28 +137,95 @@ class TxTile extends StatelessWidget {
   }
 }
 
-/// Liste d'opérations groupées par jour.
-class TxDayList extends StatelessWidget {
-  const TxDayList(this.items, {super.key, required this.onTap});
-  final List<TxView> items;
-  final void Function(TxView) onTap;
+/// Ligne de virement : compte de départ et compte d'arrivée.
+class TransferTile extends StatelessWidget {
+  const TransferTile(this.v, {super.key, this.showDate = false, this.accountIds = const {}});
+  final TransferView v;
+  final bool showDate;
+
+  /// Comptes affichés : le montant prend le signe de leur côté.
+  final Set<int> accountIds;
 
   @override
   Widget build(BuildContext context) {
-    final groups = <DateTime, List<TxView>>{};
+    final s = context.bs;
+    final t = v.transfer;
+    final signed = v.signedFor(accountIds);
+    final incoming = signed != null && signed > 0;
+    final sub = [
+      if (showDate) formatShortDate(t.date),
+      'Virement',
+      if (t.note.isNotEmpty) t.note.split('\n').first,
+    ].join(' · ');
+    return ListTile(
+      onTap: () => context.push('/transfer/${t.id}'),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      leading: IconBadge(icon: Icons.swap_horiz_rounded, color: s.accent, label: 'Virement'),
+      title: Text('${v.from.name} → ${v.to.name}',
+          semanticsLabel: 'De ${v.from.name} vers ${v.to.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          AmountText(signed ?? t.fromAmount, incoming ? t.toCurrency : t.fromCurrency,
+              colored: signed != null,
+              showSign: signed != null,
+              style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600)),
+          if (t.fromCurrency != t.toCurrency)
+            Text(incoming ? formatMoney(t.fromAmount, t.fromCurrency) : formatMoney(t.toAmount, t.toCurrency),
+                style: TextStyle(color: s.mute, fontSize: 11)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opérations et virements mêlés, les plus récents d'abord.
+List<Widget> movementTiles(BuildContext context, List<TxView> items, List<TransferView> transfers,
+    {Set<int> accountIds = const {}, bool byAmount = false, bool showDate = true, int? limit}) {
+  final all = <(DateTime, int, Widget)>[
+    for (final v in items)
+      (v.tx.date, v.tx.amount, TxTile(v, showDate: showDate, onTap: () => context.push('/edit/${v.tx.id}'))),
+    for (final v in transfers)
+      (v.transfer.date, v.transfer.fromAmount, TransferTile(v, showDate: showDate, accountIds: accountIds)),
+  ];
+  // Tri stable : à égalité, l'ordre d'origine (du plus récent au plus ancien) reste.
+  final order = [for (var i = 0; i < all.length; i++) i]
+    ..sort((a, b) {
+      final d = byAmount ? all[b].$2.compareTo(all[a].$2) : dateOnly(all[b].$1).compareTo(dateOnly(all[a].$1));
+      return d != 0 ? d : a.compareTo(b);
+    });
+  return [for (final i in order.take(limit ?? all.length)) all[i].$3];
+}
+
+/// Opérations et virements groupés par jour.
+class TxDayList extends StatelessWidget {
+  const TxDayList(this.items, {super.key, this.transfers = const [], this.accountIds = const {}});
+  final List<TxView> items;
+  final List<TransferView> transfers;
+  final Set<int> accountIds;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <DateTime, (List<TxView>, List<TransferView>)>{};
     for (final v in items) {
-      groups.putIfAbsent(dateOnly(v.tx.date), () => []).add(v);
+      groups.putIfAbsent(dateOnly(v.tx.date), () => ([], [])).$1.add(v);
     }
+    for (final v in transfers) {
+      groups.putIfAbsent(dateOnly(v.transfer.date), () => ([], [])).$2.add(v);
+    }
+    final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final e in groups.entries) ...[
-          SectionLabel(formatDay(e.key)),
+        for (final day in days) ...[
+          // L'année est utile dès qu'on remonte plus loin que celle en cours.
+          SectionLabel(day.year == DateTime.now().year ? formatDay(day) : '${formatDay(day)} ${day.year}'),
           GlassCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(children: [
-              for (final v in e.value) TxTile(v, onTap: () => onTap(v)),
-            ]),
+            child: Column(
+                children: movementTiles(context, groups[day]!.$1, groups[day]!.$2, accountIds: accountIds, showDate: false)),
           ),
         ],
       ],
@@ -252,16 +320,19 @@ void toast(BuildContext context, String msg) {
 
 /// Champ de saisie d'un montant (virgule acceptée).
 class AmountField extends StatelessWidget {
-  const AmountField({super.key, required this.controller, this.label = 'Montant', this.suffix});
+  const AmountField({super.key, required this.controller, this.label = 'Montant', this.suffix, this.signed = false});
   final TextEditingController controller;
   final String label;
   final String? suffix;
 
+  /// Accepte un montant négatif (découvert).
+  final bool signed;
+
   @override
   Widget build(BuildContext context) => TextField(
         controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: false),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]'))],
+        keyboardType: TextInputType.numberWithOptions(decimal: true, signed: signed),
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(signed ? r'[-−0-9.,\s]' : r'[0-9.,\s]'))],
         decoration: InputDecoration(labelText: label, suffixText: suffix),
       );
 }

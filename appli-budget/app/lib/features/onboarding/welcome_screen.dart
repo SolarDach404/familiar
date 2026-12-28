@@ -6,6 +6,7 @@ import '../../data/templates.dart';
 import '../../providers.dart';
 import '../../theme/briefing_theme.dart';
 import '../../theme/widgets.dart';
+import '../backup/backup_screen.dart' show pickAndRestore;
 
 /// Premier lancement : importer l'ancienne sauvegarde ou partir des modèles.
 class WelcomeScreen extends ConsumerWidget {
@@ -24,7 +25,7 @@ class WelcomeScreen extends ConsumerWidget {
               Text('BIENVENUE', style: Theme.of(context).textTheme.labelSmall),
               GlowText('Ton budget, rien qu\'à toi ✦', style: Theme.of(context).textTheme.headlineLarge),
               const SizedBox(height: 12),
-              Text('Pas de pub, pas de compte, pas de pistage. Tout reste sur ce téléphone, chiffré.',
+              Text('Pas de pub, pas de compte, pas de pistage. Tes données sont chiffrées sur ce téléphone.',
                   style: TextStyle(color: s.mute, fontSize: 16)),
               const SizedBox(height: 32),
               GlassCard(
@@ -39,6 +40,21 @@ class WelcomeScreen extends ConsumerWidget {
                   const SizedBox(width: 16),
                   const Expanded(
                     child: Text('J\'importe ma sauvegarde\nde « Gestion budget » (.mmbackup)',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              GlassCard(
+                onTap: () async {
+                  if (!await pickAndRestore(context, ref)) return;
+                  if (context.mounted) context.go('/');
+                },
+                child: Row(children: [
+                  Icon(Icons.restore_rounded, color: s.accent, size: 32),
+                  const SizedBox(width: 16),
+                  const Expanded(
+                    child: Text('Je restaure ma sauvegarde\nde Budget (.budgetbackup)',
                         style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ]),

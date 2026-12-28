@@ -23,8 +23,7 @@ Future<String?> runAutoBackupIfDue(AppDatabase db, {bool force = false}) async {
   final mode = await db.getSetting('autoBackup') ?? 'off';
   if (mode == 'off' && !force) return null;
   final last = DateTime.tryParse(await db.getSetting('autoBackupLast') ?? '');
-  final every = mode == 'daily' ? const Duration(days: 1) : const Duration(days: 7);
-  if (!force && last != null && DateTime.now().difference(last) < every) return null;
+  if (!force && last != null && daysBetween(last, DateTime.now()) < (mode == 'daily' ? 1 : 7)) return null;
   final folder = await autoBackupFolder();
   if (folder == null) return null;
   final bytes = await buildBackup(db);

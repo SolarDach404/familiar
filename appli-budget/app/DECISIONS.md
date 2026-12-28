@@ -58,8 +58,8 @@ Chaque choix fait sans demander, avec sa raison. Le plus récent en bas.
 
 ## Android
 - Deux variantes : **offline** (aucune permission INTERNET) et **online** (INTERNET pour
-  api.frankfurter.dev seulement, compilée avec `--dart-define=ONLINE=true`).
-  Les deux s'installent côte à côte (`fr.solar.budget` et `fr.solar.budget.online`).
+  api.frankfurter.dev et, si elle est reliée, le second cerveau ; compilée avec `--dart-define=ONLINE=true`).
+  Les deux s'installent côte à côte (`fr.solar.budget` et `fr.solar.budget.cerveau`, voir version 1.3).
 - Notifications : rappels programmés un par un (30 jours d'avance, reprogrammés à chaque
   lancement) plutôt qu'une répétition native, pour respecter l'heure choisie.
 - Signature : clé locale créée par `tool/build_apks.sh`, hors Git.
@@ -109,3 +109,24 @@ Chaque choix fait sans demander, avec sa raison. Le plus récent en bas.
 - Accueil : puces Jour / Semaine / Mois / Année / Période… (dates au choix) au-dessus
   de la période. Revenus et dépenses suivent ce choix. Le choix est retenu
   (préférences `home_period_kind`, `home_period_custom`).
+
+## Version 1.3 : second cerveau et relecture (2026-12-28)
+- Solar garde **cette** appli (« Budget »), pas « Mon budget » (`fr.familiar.perso.budget`, branche
+  `claude/budget-second-cerveau`). Leurs fichiers `.budgetbackup` portent le même nom mais
+  ne sont **pas** compatibles : chaque lecteur le dit clairement.
+- **Installation à côté de l'ancienne** : la clé qui a signé la 1.0 n'a pas été retrouvée, et Android
+  refuse une mise à jour signée autrement. La variante online s'appelle donc « Budget + »
+  (`fr.solar.budget.cerveau`). L'ancienne appli n'est désinstallée qu'après vérification.
+- **Second cerveau** (variante online seulement, `lib/features/sync/`) : rien ne part sans code de
+  liaison. `site_export.dart` traduit nos tables dans le format lu par le site ; ni le code PIN
+  ni la clé d'envoi ne partent. Les tickets du site deviennent des dépenses.
+- Réglages propres au téléphone (`security.*`, code PIN, empreinte) : jamais dans une sauvegarde,
+  gardés lors d'une restauration (`isDeviceSetting`).
+- Les virements apparaissent dans l'accueil, les opérations et la vue d'un compte. Ils ne comptent
+  toujours ni en dépense ni en revenu, et disparaissent si on filtre par type ou catégorie.
+- Recherche faite en Dart (sans accents ni majuscules) : SQLite ne connaît que l'ASCII.
+- Un seul compte favori. Un taux saisi remplace celui de sens inverse.
+- Travail quotidien (échéances, sauvegarde automatique, rappels) dans `core/upkeep.dart` : au
+  lancement et au retour dans l'appli, une fois par jour.
+- Total des budgets : une sous-catégorie compte si sa catégorie parente n'a pas de budget.
+- Dépendance directe `http` ajoutée (déjà présente indirectement).

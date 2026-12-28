@@ -201,7 +201,7 @@ class _Body extends StatelessWidget {
             : Column(children: [
                 for (final c in d.byCat)
                   InkWell(
-                    onTap: () => context.push('/ops?from=${isoDate(period.start)}&to=${isoDate(period.lastDay)}&cat=${c.category?.id ?? 'none'}'),
+                    onTap: () => context.push('/list?from=${isoDate(period.start)}&to=${isoDate(period.lastDay)}&cat=${c.category?.id ?? 'none'}'),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -380,8 +380,9 @@ class _ForecastCardState extends ConsumerState<_ForecastCard> {
             tooltip: 'Changer la date',
             icon: const Icon(Icons.edit_calendar_rounded),
             onPressed: () async {
+              final today = dateOnly(DateTime.now());
               final d = await showDatePicker(
-                  context: context, initialDate: date, firstDate: DateTime.now(), lastDate: DateTime(2100), locale: const Locale('fr'));
+                  context: context, initialDate: date.isBefore(today) ? today : date, firstDate: today, lastDate: DateTime(2100), locale: const Locale('fr'));
               if (d != null) {
                 setState(() => date = d);
                 _compute();

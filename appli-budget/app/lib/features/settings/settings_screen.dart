@@ -12,6 +12,7 @@ import '../../theme/widgets.dart';
 import '../../widgets/common.dart';
 import '../currencies/online_rates.dart';
 import '../security/lock.dart';
+import '../sync/second_brain.dart';
 
 /// Onglet « Plus » : accès à toutes les fonctions et aux réglages.
 class SettingsScreen extends ConsumerWidget {
@@ -77,6 +78,9 @@ class SettingsScreen extends ConsumerWidget {
               nav(Icons.download_rounded, 'Importer mon ancienne appli (.mmbackup)', '/import'),
               nav(Icons.table_view_rounded, 'Importer un CSV / Excel', '/import-csv'),
               nav(Icons.backup_rounded, 'Sauvegardes', '/backup'),
+              if (onlineFlavor)
+                nav(Icons.cloud_sync_rounded, 'Second cerveau', '/sync',
+                    sub: get(syncCodeKey) == null ? 'Relier l\'appli à ton site' : 'Appli reliée'),
             ]),
           ),
           const SectionLabel('Mois personnalisé'),
@@ -215,11 +219,11 @@ class SettingsScreen extends ConsumerWidget {
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _Line(Icons.block_rounded, 'Aucune publicité, aucun pistage, aucun compte.'),
-              _Line(Icons.phone_android_rounded, 'Tes données restent sur ce téléphone.'),
+              _Line(Icons.phone_android_rounded, get(syncCodeKey) == null ? 'Tes données restent sur ce téléphone.' : 'Tes données vont seulement vers ton second cerveau.'),
               _Line(databaseIsEncrypted ? Icons.lock_rounded : Icons.lock_open_rounded,
                   databaseIsEncrypted ? 'Base de données chiffrée (clé dans le Keystore).' : 'Démo web : base en mémoire, non gardée.'),
               _Line(onlineFlavor ? Icons.cloud_rounded : Icons.cloud_off_rounded,
-                  onlineFlavor ? 'Version online : Internet seulement pour les taux de change.' : 'Version hors ligne : aucun accès Internet.'),
+                  onlineFlavor ? 'Version online : Internet seulement pour les taux de change et ton second cerveau.' : 'Version hors ligne : aucun accès Internet.'),
             ]),
           ),
         ],

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +38,7 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
   Future<void> _pick() async {
     final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
     if (f == null) return;
-    final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
+    final text = decodeCsv(await f.readAsBytes());
     final r = parseCsv(text);
     if (r.length < 2) {
       if (mounted) toast(context, 'Fichier vide ou illisible');

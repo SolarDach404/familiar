@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/period.dart';
+import '../../core/upkeep.dart';
 import '../../providers.dart';
 import '../../theme/briefing_theme.dart';
 import '../../theme/widgets.dart';
@@ -23,34 +24,20 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   @override
   void initState() {
     super.initState();
-    autoBackupFolder().then((f) => mounted ? setState(() => folder = f) : null);
+    _findFolder();
   }
 
-  Future<String?> _askPassword({required bool creating}) => showDialog<String>(
-        context: context,
-        builder: (c) {
-          final ctl = TextEditingController();
-          return AlertDialog(
-            title: Text(creating ? 'Mot de passe (facultatif)' : 'Mot de passe de la sauvegarde'),
-            content: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: ctl, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'Mot de passe')),
-              if (creating)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('Sans mot de passe, le fichier est lisible par qui l\'ouvre. '
-                      'Avec, il est chiffré (AES-256). Si tu l\'oublies, la sauvegarde est perdue.'),
-                ),
-            ]),
-            actions: [
-              if (creating) TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Sans mot de passe')),
-              FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('OK')),
-            ],
-          );
-        },
-      );
+  Future<void> _findFolder() async {
+    try {
+      final f = await autoBackupFolder();
+      if (mounted) setState(() => folder = f);
+    } catch (e) {
+      debugPrint('Dossier des sauvegardes : $e'); // affiché « indisponible ici »
+    }
+  }
 
   Future<void> _export() async {
-    final pw = await _askPassword(creating: true);
+    final pw = await _askPassword(context, creating: true);
     if (pw == null) return;
     setState(() => busy = true);
     try {
@@ -67,47 +54,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
   }
 
-  Future<void> _restore() async {
-    final f = await FilePicker.pickFile();
-    if (f == null) return;
-    final bytes = await f.readAsBytes();
-    BackupPreview? p;
-    String? pw;
-    setState(() => busy = true);
-    try {
-      try {
-        p = await readBackupFile(bytes);
-      } on BackupException catch (e) {
-        if (e.message != 'Mot de passe requis.') rethrow;
-        if (mounted) setState(() => busy = false);
-        pw = await _askPassword(creating: false);
-        if (pw == null) return;
-        if (mounted) setState(() => busy = true);
-        p = await readBackupFile(bytes, password: pw);
-      }
-    } on BackupException catch (e) {
-      if (mounted) toast(context, e.message);
-      return;
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-    if (!mounted) return;
-    final c = p.counts;
-    final ok = await confirm(
-      context,
-      'Restaurer cette sauvegarde ?',
-      'Du ${p.manifest['created'].toString().substring(0, 10)} : ${c['accounts']} comptes, '
-          '${c['categories']} catégories, ${c['transactions']} opérations, ${c['transfers']} virements.\n\n'
-          'Tes données actuelles seront REMPLACÉES. Une copie de sécurité est faite juste avant.',
-      ok: 'Restaurer',
-      danger: true,
-    );
-    if (!ok) return;
-    final db = ref.read(databaseProvider);
-    final safety = await saveSafetyCopy(db);
-    await restoreData(db, p.data);
-    if (mounted) toast(context, 'Restauré.${safety == null ? '' : ' Copie de sécurité : $safety'}');
-  }
+  Future<void> _restore() => pickAndRestore(context, ref, onBusy: (v) {
+        if (mounted) setState(() => busy = v);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -170,4 +119,94 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ),
     );
   }
+}
+
+Future<String?> _askPassword(BuildContext context, {required bool creating}) => showDialog<String>(
+      context: context,
+      builder: (c) {
+        final ctl = TextEditingController();
+        return AlertDialog(
+          title: Text(creating ? 'Mot de passe (facultatif)' : 'Mot de passe de la sauvegarde'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: ctl, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'Mot de passe')),
+            if (creating)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('Sans mot de passe, le fichier est lisible par qui l\'ouvre. '
+                    'Avec, il est chiffré (AES-256). Si tu l\'oublies, la sauvegarde est perdue.'),
+              ),
+          ]),
+          actions: [
+            if (creating) TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Sans mot de passe')),
+            FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('OK')),
+          ],
+        );
+      },
+    );
+
+/// Choix du fichier, vérification, accord, copie de sécurité puis restauration.
+/// Renvoie vrai si les données ont été restaurées.
+Future<bool> pickAndRestore(BuildContext context, WidgetRef ref, {void Function(bool)? onBusy}) async {
+  final db = ref.read(databaseProvider);
+  try {
+    final f = await FilePicker.pickFile();
+    if (f == null) return false;
+    final bytes = await f.readAsBytes();
+    onBusy?.call(true);
+    BackupPreview p;
+    try {
+      p = await readBackupFile(bytes);
+    } on BackupException catch (e) {
+      if (e.message != 'Mot de passe requis.' || !context.mounted) rethrow;
+      onBusy?.call(false);
+      final pw = await _askPassword(context, creating: false);
+      if (pw == null) return false;
+      onBusy?.call(true);
+      p = await readBackupFile(bytes, password: pw);
+    }
+    onBusy?.call(false);
+    if (!context.mounted) return false;
+    final c = p.counts;
+    final created = '${p.manifest['created'] ?? ''}'.split('T').first;
+    if (!await confirm(
+      context,
+      'Restaurer cette sauvegarde ?',
+      '${created.isEmpty ? '' : 'Du $created : '}${c['accounts']} comptes, '
+          '${c['categories']} catégories, ${c['transactions']} opérations, ${c['transfers']} virements.\n\n'
+          'Tes données actuelles seront REMPLACÉES. Une copie de sécurité est faite juste avant.',
+      ok: 'Restaurer',
+      danger: true,
+    )) {
+      return false;
+    }
+    String? safety;
+    try {
+      safety = await saveSafetyCopy(db);
+    } catch (e) {
+      debugPrint('Copie de sécurité : $e');
+    }
+    if (safety == null) {
+      if (!context.mounted ||
+          !await confirm(context, 'Continuer sans copie de sécurité ?',
+              'La copie de tes données actuelles a échoué. Si tu continues, elles seront perdues.',
+              ok: 'Continuer', danger: true)) {
+        return false;
+      }
+    }
+    onBusy?.call(true);
+    await restoreData(db, p.data);
+    await db.putSetting('onboarded', '1');
+    await runUpkeep(db, force: true);
+    if (context.mounted) toast(context, 'Restauré.${safety == null ? '' : ' Copie de sécurité : $safety'}');
+    return true;
+  } on BackupException catch (e) {
+    if (context.mounted) toast(context, e.message);
+  } catch (e) {
+    debugPrint('Restauration : $e');
+    // La restauration est une seule transaction : en cas d'échec, rien n'a changé.
+    if (context.mounted) toast(context, 'La restauration a échoué. Tes données n\'ont pas changé.');
+  } finally {
+    onBusy?.call(false);
+  }
+  return false;
 }

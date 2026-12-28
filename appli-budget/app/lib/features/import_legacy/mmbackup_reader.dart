@@ -170,6 +170,10 @@ typedef DbOpener = (CommonDatabase, void Function()) Function(Uint8List dbBytes)
   }
   final dbFile = zip.findFile('MyFinance.db');
   if (dbFile == null) {
+    if (zip.findFile('manifest.json') != null) {
+      throw BackupFormatException('Ce fichier est une sauvegarde de Budget : '
+          'ouvre Plus, puis Sauvegardes, puis « Restaurer une sauvegarde ».');
+    }
     throw BackupFormatException('MyFinance.db absent de l\'archive '
         '(contenu : ${zip.files.map((f) => f.name).toList()..sort()}).');
   }

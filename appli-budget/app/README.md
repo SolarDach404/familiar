@@ -1,11 +1,11 @@
 # Budget : ton appli d'argent privée
 
-Pas de pub, pas de compte, pas de pistage. Tes données restent sur ton téléphone,
+Pas de pub, pas de compte, pas de pistage. Tes données restent sur ton téléphone (sauf si tu relies ton second cerveau),
 dans une base chiffrée. Le style vient de ton appli Briefing.
 
 ## 1. Installer l'appli sur ton téléphone
-1. Récupère le fichier `budget-offline.apk` (ou `budget-online.apk` si tu veux les taux
-   de change automatiques ; c'est la seule chose qui utilise Internet).
+1. Récupère le fichier `budget-offline.apk` (ou `budget-online.apk`, « Budget + », si tu veux
+   les taux de change automatiques et le lien avec ton second cerveau).
 2. Copie-le sur ton téléphone et touche-le.
 3. Android demande d'autoriser l'installation depuis cette source : accepte.
 4. Ouvre « Budget ».
@@ -40,7 +40,13 @@ Onglet **Plus** → **Sauvegardes**.
   Copie-les de temps en temps sur ton PC.
 - « Restaurer » remplace toutes les données (une copie de sécurité est faite avant).
 
-## 5. Demander une nouvelle fonction plus tard
+## 5. Relier ton second cerveau (« Budget + » seulement)
+1. Sur ton site : Réglages → « Relier Budget », puis copie le code.
+2. Dans l'appli : **Plus** → **Second cerveau**, colle le code et touche « Relier ».
+
+Ensuite chaque changement part tout seul vers ton site.
+
+## 6. Demander une nouvelle fonction plus tard
 Ouvre un nouveau fil dans ton projet Claude et écris par exemple :
 « Dans l'appli budget (dépôt familiar, dossier appli-budget/app), ajoute … ».
 Claude lit `POINT-DE-REPRISE.md` et `DECISIONS.md` pour savoir où on en est.

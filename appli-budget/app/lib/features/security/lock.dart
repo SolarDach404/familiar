@@ -36,6 +36,7 @@ Future<void> setPin(AppDatabase db, String? pin) async {
   final salt = newSalt();
   await db.putSetting('pinSalt', salt);
   await db.putSetting('pinHash', hashPin(pin, salt));
+  await db.putSetting('pinLength', '${pin.length}');
 }
 
 Future<bool> checkPin(AppDatabase db, String pin) async {
@@ -101,15 +102,19 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   String? error;
   bool bio = false;
 
+  /// Longueur du code (inconnue pour un code créé avant la 1.3).
+  int? pinLength;
+
   @override
   void initState() {
     super.initState();
     _tryBio();
+    ref.read(databaseProvider).getSetting('pinLength').then((v) => pinLength = int.tryParse(v ?? ''));
   }
 
   Future<void> _tryBio() async {
     final on = await ref.read(databaseProvider).getSetting('biometric') == '1';
-    if (!on || kIsWeb) return;
+    if (!on || kIsWeb || !mounted) return;
     setState(() => bio = true);
     try {
       final ok = await LocalAuthentication().authenticate(
@@ -130,9 +135,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         pin += k;
       }
     });
-    if (pin.length >= 4 && await checkPin(ref.read(databaseProvider), pin)) {
+    final typed = pin;
+    if (typed.length >= 4 && await checkPin(ref.read(databaseProvider), typed)) {
       ref.read(lockProvider.notifier).unlock();
-    } else if (pin.length == 8) {
+    } else if (mounted && typed == pin && typed.length == (pinLength ?? 8)) {
       setState(() {
         error = 'Code incorrect';
         pin = '';

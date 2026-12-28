@@ -13,8 +13,14 @@ import '../../data/db.dart';
 /// - `data.json` (sans mot de passe) ou `data.enc` (AES-256-GCM, clé dérivée
 ///   du mot de passe par PBKDF2-HMAC-SHA256, 600 000 itérations).
 const backupSchemaVersion = 1;
-const appVersion = '1.0.0';
+const appVersion = '1.3.0';
 const pbkdf2Iterations = 600000;
+
+/// Réglages propres à ce téléphone : absents des sauvegardes, et gardés tels
+/// quels par une restauration (le code PIN d'un autre téléphone ou l'ancienne
+/// clé du site ne doivent pas revenir).
+bool isDeviceSetting(String key) =>
+    key.startsWith('security.') || const {'pinSalt', 'pinHash', 'pinLength', 'biometric'}.contains(key);
 
 class BackupException implements Exception {
   BackupException(this.message);
@@ -41,7 +47,10 @@ Future<Map<String, Object?>> exportData(AppDatabase db) async => {
       'transfers': [for (final r in await db.select(db.transfers).get()) r.toJson()],
       'recurring': [for (final r in await db.select(db.recurringRules).get()) r.toJson()],
       'rates': [for (final r in await db.select(db.rates).get()) r.toJson()],
-      'settings': [for (final r in await db.select(db.settings).get()) r.toJson()],
+      'settings': [
+        for (final r in await db.select(db.settings).get())
+          if (!isDeviceSetting(r.key)) r.toJson(),
+      ],
     };
 
 Future<Uint8List> buildBackup(AppDatabase db, {String? password, DateTime? now}) async {
@@ -83,6 +92,17 @@ Future<SecretKey> _deriveKey(String password, List<int> salt, int iterations) =>
 
 /// Lit une sauvegarde (sans rien modifier). [password] si chiffrée.
 Future<BackupPreview> readBackupFile(Uint8List bytes, {String? password}) async {
+  try {
+    return await _readBackupFile(bytes, password);
+  } on BackupException {
+    rethrow;
+  } catch (_) {
+    // JSON illisible, champ absent ou d'un autre type.
+    throw BackupException('Sauvegarde abîmée ou incomplète.');
+  }
+}
+
+Future<BackupPreview> _readBackupFile(Uint8List bytes, String? password) async {
   final Archive zip;
   try {
     zip = ZipDecoder().decodeBytes(bytes);
@@ -90,9 +110,16 @@ Future<BackupPreview> readBackupFile(Uint8List bytes, {String? password}) async 
     throw BackupException("Ce fichier n'est pas une sauvegarde .budgetbackup.");
   }
   final mf = zip.findFile('manifest.json');
-  if (mf == null) throw BackupException('manifest.json manquant.');
+  if (mf == null) {
+    throw BackupException(zip.findFile('MyFinance.db') == null
+        ? "Ce fichier n'est pas une sauvegarde de Budget."
+        : 'Cette sauvegarde vient de l\'ancienne appli : ouvre Plus, puis « Importer mon ancienne appli ».');
+  }
   final manifest = (jsonDecode(utf8.decode(mf.content)) as Map).cast<String, Object?>();
   if (manifest['format'] != 'budgetbackup') throw BackupException('Format inconnu.');
+  if (manifest.containsKey('formatVersion')) {
+    throw BackupException('Cette sauvegarde vient de l\'appli « Mon budget », pas de celle-ci.');
+  }
   Uint8List data;
   if (manifest['encrypted'] == true) {
     if (password == null || password.isEmpty) throw BackupException('Mot de passe requis.');
@@ -132,8 +159,12 @@ Future<void> restoreData(AppDatabase db, Map<String, Object?> json) => db.transa
       List<Map<String, dynamic>> rows(String k) =>
           [for (final r in (json[k] as List? ?? [])) (r as Map).cast<String, dynamic>()];
       await db.customStatement('PRAGMA defer_foreign_keys = ON');
-      for (final TableInfo t in [db.transactions, db.transfers, db.recurringRules, db.categories, db.accounts, db.rates, db.settings]) {
+      for (final TableInfo t in [db.transactions, db.transfers, db.recurringRules, db.categories, db.accounts, db.rates]) {
         await db.delete(t).go();
+      }
+      final settings = [for (final r in rows('settings')) Setting.fromJson(r)];
+      for (final s in await db.select(db.settings).get()) {
+        if (!isDeviceSetting(s.key)) await db.delete(db.settings).delete(s);
       }
       await db.batch((b) {
         b.insertAll(db.accounts, [for (final r in rows('accounts')) Account.fromJson(r)]);
@@ -145,6 +176,6 @@ Future<void> restoreData(AppDatabase db, Map<String, Object?> json) => db.transa
         b.insertAll(db.transactions, [for (final r in rows('transactions')) Txn.fromJson(r)]);
         b.insertAll(db.transfers, [for (final r in rows('transfers')) Transfer.fromJson(r)]);
         b.insertAll(db.rates, [for (final r in rows('rates')) Rate.fromJson(r)]);
-        b.insertAll(db.settings, [for (final r in rows('settings')) Setting.fromJson(r)]);
+        b.insertAll(db.settings, [for (final s in settings) if (!isDeviceSetting(s.key)) s]);
       });
     });

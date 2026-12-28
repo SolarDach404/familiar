@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Vérifie la confidentialité :
 #  1. aucune bibliothèque de pub / pistage dans pubspec.lock ;
-#  2. aucun appel réseau dans le code, sauf online_rates_io.dart ;
+#  2. aucun appel réseau dans le code, sauf les taux de change et l'envoi au second cerveau ;
 #  3. si les APK existent : permissions (aucune INTERNET dans offline).
 # Sort en erreur au premier problème.
 set -euo pipefail
@@ -15,9 +15,9 @@ if grep -Eiq "^  ($BLACK)" pubspec.lock; then
 fi
 echo "OK  aucune dépendance de pub ou de pistage ($(grep -c '^  [a-z_]*:$' pubspec.lock) paquets)"
 
-NET=$(grep -rlE "HttpClient|package:http/|dart:io.*Socket|WebSocket|Uri\.https" lib | grep -v online_rates_io.dart || true)
+NET=$(grep -rlE "HttpClient|package:http/|dart:io.*Socket|WebSocket|Uri\.https" lib | grep -v -e online_rates_io.dart -e features/sync/second_brain.dart || true)
 [ -z "$NET" ] || fail "appel réseau inattendu dans : $NET"
-echo "OK  seul online_rates_io.dart parle au réseau (et seulement si ONLINE=true)"
+echo "OK  seuls les taux de change et le second cerveau parlent au réseau (et seulement si ONLINE=true)"
 
 AAPT=$(ls -d "${ANDROID_HOME:-/opt/android-sdk}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1 || true)
 for v in offline online; do

@@ -41,15 +41,19 @@ android {
     }
 
     // Deux variantes : « offline » (aucun accès Internet) et « online »
-    // (Internet uniquement pour les taux de change). Voir src/online/.
+    // (Internet pour les taux de change et le second cerveau). Voir src/online/.
+    // « .cerveau » et non « .online » : la 1.3 s'installe à côté de l'ancienne Budget,
+    // dont la clé de signature n'est plus disponible. Voir DECISIONS.md.
     flavorDimensions += "net"
     productFlavors {
         create("offline") {
             dimension = "net"
+            manifestPlaceholders["appLabel"] = "Budget"
         }
         create("online") {
             dimension = "net"
-            applicationIdSuffix = ".online"
+            applicationIdSuffix = ".cerveau"
+            manifestPlaceholders["appLabel"] = "Budget +"
             versionNameSuffix = "-online"
         }
     }

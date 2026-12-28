@@ -14,13 +14,14 @@ import '../../theme/widgets.dart';
 import '../../widgets/common.dart';
 
 class HomeData {
-  HomeData(this.total, this.missing, this.income, this.expense, this.byCat, this.recent, this.accounts, this.currency);
+  HomeData(this.total, this.missing, this.income, this.expense, this.byCat, this.recent, this.recentTransfers, this.accounts, this.currency);
   final int total;
   final Set<String> missing;
   final int income;
   final int expense;
   final List<CategoryTotal> byCat;
   final List<TxView> recent;
+  final List<TransferView> recentTransfers;
   final List<AccountBalance> accounts;
   final String currency;
 }
@@ -39,6 +40,7 @@ final homeProvider = FutureProvider.family<HomeData, (Period, TxType)>((ref, key
     exp,
     await repo.totalsByCategory(period, type),
     await repo.transactions(period: period, limit: 6),
+    await repo.transfers(period: period, limit: 6),
     accs,
     await repo.mainCurrency(),
   );
@@ -99,6 +101,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       custom = null;
     }
     await prefs.setString(_kindKey, k.name);
+    if (!mounted) return;
     setState(() {
       kind = k;
       offset = 0;
@@ -209,7 +212,7 @@ class _HomePage extends ConsumerWidget {
                     width: 170,
                     child: GlassCard(
                       padding: const EdgeInsets.all(12),
-                      onTap: () => context.push('/ops?account=${b.account.id}'),
+                      onTap: () => context.push('/list?account=${b.account.id}'),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
                           Icon(iconFor(b.account.icon), size: 18, color: s.readable(Color(b.account.color))),
@@ -227,15 +230,13 @@ class _HomePage extends ConsumerWidget {
             ),
           ],
           SectionLabel('Dernières opérations',
-              trailing: TextButton(onPressed: () => context.push('/ops'), child: const Text('Tout voir'))),
-          if (d.recent.isEmpty)
+              trailing: TextButton(onPressed: () => context.go('/ops'), child: const Text('Tout voir'))),
+          if (d.recent.isEmpty && d.recentTransfers.isEmpty)
             const GlassCard(child: EmptyState('Rien sur cette période. Appuie sur + pour noter une dépense.'))
           else
             GlassCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Column(children: [
-                for (final v in d.recent) TxTile(v, showDate: true, onTap: () => context.push('/edit/${v.tx.id}')),
-              ]),
+              child: Column(children: movementTiles(context, d.recent, d.recentTransfers, limit: 6)),
             ),
         ],
       ),
@@ -366,7 +367,7 @@ class _RingCard extends StatelessWidget {
             InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () => context.push(
-                  '/ops?from=${isoDate(period.start)}&to=${isoDate(period.lastDay)}&cat=${c.category?.id ?? 'none'}'),
+                  '/list?from=${isoDate(period.start)}&to=${isoDate(period.lastDay)}&cat=${c.category?.id ?? 'none'}'),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 child: Row(children: [

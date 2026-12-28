@@ -49,13 +49,14 @@ class _CategoryEditorState extends ConsumerState<CategoryEditor> {
   late Color color = Color(widget.existing?.color ?? categoryPalette.first.toARGB32());
   late int? parentId = widget.parentId;
   String? error;
+  bool saving = false;
 
   @override
   Widget build(BuildContext context) {
     final s = context.bs;
     final cats = ref.watch(categoriesProvider).value ?? [];
     final parents = cats
-        .where((c) => c.type == widget.type && c.parentId == null && c.id != widget.existing?.id && !c.archived)
+        .where((c) => c.type == widget.type && c.parentId == null && c.id != widget.existing?.id && (!c.archived || c.id == parentId))
         .toList();
     final hasKids = widget.existing != null && cats.any((c) => c.parentId == widget.existing!.id);
     return SafeArea(
@@ -107,11 +108,11 @@ class _CategoryEditorState extends ConsumerState<CategoryEditor> {
           ColorChooser(value: color, onChanged: (c) => setState(() => color = c)),
           if (!widget.compact) ...[
             const SizedBox(height: 16),
-            AmountField(controller: budget, label: 'Budget mensuel (facultatif)', suffix: '€'),
+            AmountField(controller: budget, label: 'Budget mensuel (facultatif)', suffix: ref.watch(mainCurrencyProvider).value),
           ],
           const SizedBox(height: 20),
           FilledButton(
-            onPressed: _save,
+            onPressed: saving ? null : _save,
             child: Text(widget.existing == null ? 'Créer' : 'Enregistrer'),
           ),
           if (widget.compact)
@@ -132,6 +133,7 @@ class _CategoryEditorState extends ConsumerState<CategoryEditor> {
       setState(() => error = 'Donne un nom à la catégorie');
       return;
     }
+    setState(() => saving = true);
     final b = budget.text.trim().isEmpty ? null : parseCents(budget.text);
     try {
       int id;
@@ -159,7 +161,11 @@ class _CategoryEditorState extends ConsumerState<CategoryEditor> {
       }
       if (mounted) Navigator.pop(context, id);
     } on ArgumentError catch (e) {
-      setState(() => error = '${e.message}');
+      if (!mounted) return;
+      setState(() {
+        error = '${e.message}';
+        saving = false;
+      });
     }
   }
 }

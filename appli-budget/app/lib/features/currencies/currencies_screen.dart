@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,7 +25,7 @@ String rateText(int micros) {
 
 /// « 1,0812 » → 1 081 200 (sans passer par un double).
 int? parseRate(String s) {
-  final m = RegExp(r'^\s*(\d+)(?:[.,](\d{1,6}))?\s*$').firstMatch(s);
+  final m = RegExp(r'^\s*(\d{1,9})(?:[.,](\d{1,6}))?\s*$').firstMatch(s);
   if (m == null) return null;
   return int.parse(m.group(1)!) * rateScale + int.parse((m.group(2) ?? '').padRight(6, '0'));
 }
@@ -80,9 +79,7 @@ class CurrenciesScreen extends ConsumerWidget {
                     trailing: IconButton(
                       tooltip: 'Supprimer',
                       icon: const Icon(Icons.delete_outline_rounded),
-                      onPressed: () => (db.delete(db.rates)
-                            ..where((x) => x.fromCurrency.equals(r.fromCurrency) & x.toCurrency.equals(r.toCurrency)))
-                          .go(),
+                      onPressed: () => ref.read(repoProvider).deleteRate(r.fromCurrency, r.toCurrency),
                     ),
                     onTap: () => _edit(context, ref, main, r),
                   ),
@@ -163,6 +160,8 @@ class CurrenciesScreen extends ConsumerWidget {
       if (context.mounted) toast(context, 'Taux invalide');
       return;
     }
+    // Paire changée : l'ancienne n'a plus lieu d'être.
+    if (r != null) await ref.read(repoProvider).deleteRate(r.fromCurrency, r.toCurrency);
     await ref.read(repoProvider).setRate(from, to, v);
   }
 }

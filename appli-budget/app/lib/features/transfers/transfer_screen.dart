@@ -16,18 +16,50 @@ final _recentTransfers = dbQuery((r) => r.transfers());
 
 /// Virement entre deux comptes, y compris de devises différentes.
 class TransferScreen extends ConsumerStatefulWidget {
-  const TransferScreen({super.key});
+  const TransferScreen({super.key, this.transferId});
+
+  /// Virement à modifier, ou null pour un nouveau.
+  final int? transferId;
   @override
   ConsumerState<TransferScreen> createState() => _TransferScreenState();
 }
 
 class _TransferScreenState extends ConsumerState<TransferScreen> {
-  int? editId;
+  late final int? editId = widget.transferId;
+  bool saving = false;
   Account? from, to;
   final sent = TextEditingController();
   final received = TextEditingController();
   final note = TextEditingController();
   DateTime date = dateOnly(DateTime.now());
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (editId == null) return;
+    final v = (await ref.read(repoProvider).transfers(id: editId)).firstOrNull;
+    if (v == null || !mounted) return;
+    setState(() {
+      from = v.from;
+      to = v.to;
+      sent.text = centsToInput(v.transfer.fromAmount);
+      received.text = centsToInput(v.transfer.toAmount);
+      note.text = v.transfer.note;
+      date = v.transfer.date;
+    });
+  }
+
+  @override
+  void dispose() {
+    sent.dispose();
+    received.dispose();
+    note.dispose();
+    super.dispose();
+  }
 
   bool get multi => from != null && to != null && from!.currency != to!.currency;
 
@@ -37,10 +69,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     if (v == null) return;
     final rates = await ref.read(repoProvider).rateTable();
     final r = rates.rate(from!.currency, to!.currency);
-    if (r != null) setState(() => received.text = centsToInput(convertCents(v, r)));
+    if (r != null && mounted) setState(() => received.text = centsToInput(convertCents(v, r)));
   }
 
   Future<void> _save() async {
+    if (saving) return;
     final v = parseCents(sent.text);
     if (from == null || to == null || v == null || v <= 0) {
       toast(context, 'Choisis les deux comptes et un montant');
@@ -55,6 +88,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
       toast(context, 'Indique le montant reçu');
       return;
     }
+    saving = true;
     await ref.read(repoProvider).saveTransfer(TransfersCompanion(
           id: editId == null ? const Value.absent() : Value(editId!),
           fromAccountId: Value(from!.id),
@@ -112,11 +146,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                 child: IconButton(
                   tooltip: 'Inverser',
                   icon: Icon(Icons.swap_vert_rounded, color: s.accent),
-                  onPressed: () => setState(() {
-                    final t = from;
-                    from = to;
-                    to = t;
-                  }),
+                  onPressed: () {
+                    setState(() {
+                      final t = from;
+                      from = to;
+                      to = t;
+                    });
+                    _autoReceived();
+                  },
                 ),
               ),
               Text('VERS', style: Theme.of(context).textTheme.labelSmall),
@@ -152,33 +189,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
               FilledButton(onPressed: _save, child: const Text('Enregistrer le virement')),
             ]),
           ),
-          if (recent.isNotEmpty) ...[
-            const SectionLabel('Derniers virements'),
+          if (editId == null && recent.isNotEmpty) ...[
+            const SectionLabel('Tous les virements'),
             GlassCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Column(children: [
-                for (final (t, fa, ta) in recent.take(15))
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.swap_horiz_rounded, color: s.accent),
-                    title: Text('${fa.name} → ${ta.name}'),
-                    subtitle: Text([formatShortDate(t.date), if (t.note.isNotEmpty) t.note].join(' · ')),
-                    trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      AmountText(t.fromAmount, t.fromCurrency),
-                      if (t.fromCurrency != t.toCurrency)
-                        Text(formatMoney(t.toAmount, t.toCurrency), style: TextStyle(color: s.mute, fontSize: 11)),
-                    ]),
-                    onTap: () => setState(() {
-                      editId = t.id;
-                      from = fa;
-                      to = ta;
-                      sent.text = centsToInput(t.fromAmount);
-                      received.text = centsToInput(t.toAmount);
-                      note.text = t.note;
-                      date = t.date;
-                    }),
-                  ),
-              ]),
+              child: Column(children: [for (final v in recent) TransferTile(v, showDate: true)]),
             ),
           ],
         ],

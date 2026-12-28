@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,13 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/home_widget.dart';
-import 'core/notifications.dart';
+import 'core/upkeep.dart';
 import 'data/connection/connection.dart';
 import 'data/db.dart';
 import 'data/demo.dart';
-import 'features/backup/auto_backup.dart';
-import 'features/recurring/engine.dart';
 import 'features/security/lock.dart';
+import 'features/sync/second_brain.dart';
 import 'providers.dart';
 import 'theme/theme_settings.dart';
 import 'theme/tokens.dart';
@@ -48,28 +47,10 @@ Future<void> main() async {
     initial = q['route'] ?? '/';
   } else {
     if (await db.getSetting('onboarded') == null) initial = '/welcome';
-    await processDueRecurring(db);
+    // Échéances, sauvegarde automatique et rappels, sans bloquer l'affichage.
+    unawaited(runUpkeep(db));
     // Widget d'écran d'accueil : suit le solde du compte choisi.
     watchHomeWidget(db);
-    // Tâches de fond légères, sans bloquer l'affichage.
-    () async {
-      try {
-        await runAutoBackupIfDue(db);
-        await LocalNotifier.instance.init();
-        final on = await db.getSetting('dailyReminderOn') == '1';
-        final t = (await db.getSetting('dailyReminder') ?? '20:00').split(':');
-        await LocalNotifier.instance.scheduleDaily(enabled: on, hour: int.parse(t[0]), minute: int.parse(t[1]));
-        final rules = await (db.select(db.recurringRules)
-              ..where((r) => r.active.equals(true) & r.mode.equalsValue(RecurringMode.remind)))
-            .get();
-        await LocalNotifier.instance.scheduleRecurring([
-          for (final r in rules)
-            (r.id, DateTime(r.nextDate.year, r.nextDate.month, r.nextDate.day, r.hour, r.minute), r.note.isEmpty ? 'Récurrence' : r.note),
-        ]);
-      } catch (e) {
-        debugPrint('Tâche de fond : $e');
-      }
-    }();
   }
   await applySecureScreen(await db.getSetting('secureScreen') != '0');
 
@@ -78,6 +59,8 @@ Future<void> main() async {
     prefsProvider.overrideWithValue(prefs),
   ]);
   await container.read(lockProvider.notifier).init();
+  // Envoi vers le second cerveau : actif même si son écran n'est jamais ouvert.
+  container.listen(secondBrainProvider, (_, _) {});
   runApp(UncontrolledProviderScope(
     container: container,
     child: BudgetApp(router: buildRouter(initialLocation: initial)),

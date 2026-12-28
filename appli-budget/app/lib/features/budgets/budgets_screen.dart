@@ -38,14 +38,25 @@ Future<List<BudgetStatus>> budgetStatuses(Repo repo, DateTime ref) async {
   ]..sort((a, b) => b.ratio.compareTo(a.ratio));
 }
 
-/// Message d'alerte après un ajout, si un seuil vient d'être franchi.
-Future<String?> budgetAlertFor(Repo repo, int? categoryId) async {
+/// Total des budgets. Une sous-catégorie dont la catégorie a déjà un budget y
+/// est comprise : elle n'est pas comptée deux fois.
+(int budget, int spent) budgetTotals(List<BudgetStatus> list) {
+  final ids = {for (final b in list) b.category.id};
+  final counted = list.where((b) => !ids.contains(b.category.parentId));
+  return (
+    counted.fold(0, (a, b) => a + b.budget),
+    counted.fold(0, (a, b) => a + b.spent),
+  );
+}
+
+/// Message d'alerte après un ajout, si un seuil est atteint le mois de [date].
+Future<String?> budgetAlertFor(Repo repo, int? categoryId, {DateTime? date}) async {
   if (categoryId == null) return null;
   final cat = await repo.category(categoryId);
   if (cat == null) return null;
   final ids = {cat.id, ?cat.parentId};
   final cur = await repo.mainCurrency();
-  for (final st in await budgetStatuses(repo, DateTime.now())) {
+  for (final st in await budgetStatuses(repo, date ?? DateTime.now())) {
     if (!ids.contains(st.category.id) || st.level == 0) continue;
     final pct = (st.ratio * 100).round();
     return st.level == 2
@@ -68,8 +79,7 @@ class BudgetsScreen extends ConsumerWidget {
     final s = context.bs;
     final list = ref.watch(budgetsProvider).value ?? [];
     final cur = ref.watch(mainCurrencyProvider).value ?? 'EUR';
-    final totalB = list.where((b) => b.category.parentId == null).fold<int>(0, (a, b) => a + b.budget);
-    final totalS = list.where((b) => b.category.parentId == null).fold<int>(0, (a, b) => a + b.spent);
+    final (totalB, totalS) = budgetTotals(list);
     return AppPage(
       title: 'Budgets du mois',
       fab: FloatingActionButton.extended(

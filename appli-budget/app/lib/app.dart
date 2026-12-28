@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/period.dart';
+import 'core/upkeep.dart';
 import 'data/db.dart';
 import 'features/accounts/accounts_screen.dart';
 import 'features/backup/backup_screen.dart';
@@ -20,6 +24,7 @@ import 'features/security/lock.dart';
 import 'features/settings/gallery_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/settings/theme_screen.dart';
+import 'features/sync/sync_screen.dart';
 import 'features/transactions/quick_add_screen.dart';
 import 'features/transactions/transactions_screen.dart';
 import 'features/transfers/transfer_screen.dart';
@@ -48,11 +53,16 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
             initialType: st.uri.queryParameters['type'] == 'income' ? TxType.income : TxType.expense)),
         GoRoute(path: '/edit/:id', builder: (_, st) => QuickAddScreen(txId: int.tryParse(st.pathParameters['id']!))),
         GoRoute(path: '/search', builder: (_, _) => const TransactionsScreen(searchMode: true)),
+        // Même écran que l'onglet Opérations, ouvert par-dessus avec un filtre : pousser l'onglet
+        // lui-même (`/ops`) plante, car il existe déjà dans la barre du bas.
+        GoRoute(path: '/list', builder: (_, st) => TransactionsScreen(initial: _filterFrom(st.uri.queryParameters))),
         GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
         GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
         GoRoute(path: '/budgets', builder: (_, _) => const BudgetsScreen()),
         GoRoute(path: '/recurring', builder: (_, _) => const RecurringScreen()),
         GoRoute(path: '/transfer', builder: (_, _) => const TransferScreen()),
+        GoRoute(path: '/transfer/:id', builder: (_, st) => TransferScreen(transferId: int.tryParse(st.pathParameters['id']!))),
+        GoRoute(path: '/sync', builder: (_, _) => const SyncScreen()),
         GoRoute(path: '/currencies', builder: (_, _) => const CurrenciesScreen()),
         GoRoute(path: '/settings/theme', builder: (_, _) => const ThemeScreen()),
         GoRoute(path: '/settings/gallery', builder: (_, _) => const GalleryScreen()),
@@ -128,7 +138,10 @@ class _BudgetAppState extends ConsumerState<BudgetApp> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final lock = ref.read(lockProvider.notifier);
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) lock.paused();
-    if (state == AppLifecycleState.resumed) lock.resumed();
+    if (state == AppLifecycleState.resumed) {
+      lock.resumed();
+      if (!kIsWeb) unawaited(runUpkeep(ref.read(databaseProvider)));
+    }
   }
 
   @override

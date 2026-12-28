@@ -67,6 +67,10 @@ class TxFilter {
         sortByAmount: sortByAmount ?? this.sortByAmount,
       );
 
+  /// Un virement n'est ni une dépense, ni un revenu, et n'a pas de catégorie.
+  bool get showsTransfers =>
+      type == null && categoryIds.isEmpty && !uncategorized && status != TxStatus.planned;
+
   bool get active =>
       period != null ||
       type != null ||
@@ -121,8 +125,19 @@ final filteredTxProvider = FutureProvider.family<List<TxView>, TxFilter>((ref, f
     minAmount: f.minAmount,
     maxAmount: f.maxAmount,
     sortByAmount: f.sortByAmount,
-    limit: 2000,
   );
+});
+
+final filteredTransfersProvider = FutureProvider.family<List<TransferView>, TxFilter>((ref, f) async {
+  ref.watch(dbTickProvider);
+  if (!f.showsTransfers) return const [];
+  return ref.watch(repoProvider).transfers(
+        period: f.period,
+        accountIds: f.accountIds,
+        text: f.text,
+        minAmount: f.minAmount,
+        maxAmount: f.maxAmount,
+      );
 });
 
 class TransactionsScreen extends ConsumerStatefulWidget {
@@ -142,6 +157,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Widget build(BuildContext context) {
     final s = context.bs;
     final list = ref.watch(filteredTxProvider(f));
+    final transfers = ref.watch(filteredTransfersProvider(f)).value ?? const <TransferView>[];
     final cur = ref.watch(mainCurrencyProvider).value ?? 'EUR';
     return AppPage(
       title: widget.searchMode ? 'Recherche' : 'Opérations',
@@ -221,7 +237,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             loading: () => const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
             error: (e, _) => Text('$e'),
             data: (items) {
-              if (items.isEmpty) return const EmptyState('Aucune opération trouvée.', icon: Icons.search_off_rounded);
+              if (items.isEmpty && transfers.isEmpty) return const EmptyState('Aucune opération trouvée.', icon: Icons.search_off_rounded);
               var inc = 0, exp = 0;
               for (final v in items) {
                 if (v.tx.status != TxStatus.paid || v.account.currency != cur) continue;
@@ -236,7 +252,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 GlassCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(children: [
-                    Expanded(child: Text('${items.length} opération(s)', style: TextStyle(color: s.mute))),
+                    Expanded(child: Text('${items.length} opération(s)${transfers.isEmpty ? '' : ' · ${transfers.length} virement(s)'}', style: TextStyle(color: s.mute))),
                     AmountText(inc, cur, colored: true, showSign: true),
                     const SizedBox(width: 12),
                     AmountText(-exp, cur, colored: true, showSign: true),
@@ -247,13 +263,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     padding: const EdgeInsets.only(top: 12),
                     child: GlassCard(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      child: Column(children: [
-                        for (final v in items) TxTile(v, showDate: true, onTap: () => context.push('/edit/${v.tx.id}')),
-                      ]),
+                      child: Column(
+                          children: movementTiles(context, items, transfers, accountIds: f.accountIds, byAmount: true)),
                     ),
                   )
                 else
-                  TxDayList(items, onTap: (v) => context.push('/edit/${v.tx.id}')),
+                  TxDayList(items, transfers: transfers, accountIds: f.accountIds),
               ]);
             },
           ),
@@ -304,7 +319,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             ChoiceChip(label: const Text('Tout'), selected: f.period == null, onSelected: (_) => setState(() => f = f.copyWith(clearPeriod: true))),
             for (final k in [PeriodKind.week, PeriodKind.month, PeriodKind.year])
               ChoiceChip(
-                label: Text('Ce${k == PeriodKind.week ? 'tte' : ''} ${k.label.toLowerCase()}'),
+                label: Text('${k == PeriodKind.month ? 'Ce' : 'Cette'} ${k.label.toLowerCase()}'),
                 selected: f.period == Period.containing(k, now, monthStartDay: msd),
                 onSelected: (_) => setState(() => f = f.copyWith(period: Period.containing(k, now, monthStartDay: msd))),
               ),

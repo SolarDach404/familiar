@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/money.dart';
 import '../../core/period.dart';
+import '../../core/upkeep.dart';
 import '../../data/db.dart';
 import '../../data/repo.dart';
 import '../../providers.dart';
@@ -12,7 +13,6 @@ import '../../theme/briefing_theme.dart';
 import '../../theme/icon_catalog.dart';
 import '../../theme/widgets.dart';
 import '../../widgets/common.dart';
-import 'engine.dart';
 
 final _rulesProvider = FutureProvider<List<RecurringRule>>((ref) {
   ref.watch(dbTickProvider);
@@ -134,13 +134,18 @@ class _RuleEditorState extends ConsumerState<_RuleEditor> {
   late TimeOfDay time = TimeOfDay(hour: r?.hour ?? 9, minute: r?.minute ?? 0);
   late RecurringMode mode = r?.mode ?? RecurringMode.remind;
   late bool active = r?.active ?? true;
+  bool saving = false;
 
   @override
   Widget build(BuildContext context) {
     final s = context.bs;
-    final accs = (ref.watch(accountsProvider).value ?? []).map((b) => b.account).toList();
-    accountId ??= accs.firstOrNull?.id;
-    final cats = (ref.watch(categoriesProvider).value ?? []).where((c) => c.type == type && !c.archived).toList();
+    final accs = (ref.watch(allAccountsProvider).value ?? [])
+        .map((b) => b.account)
+        // Le compte déjà choisi reste proposé même s'il est archivé.
+        .where((a) => !a.archived || a.id == r?.accountId)
+        .toList();
+    accountId ??= (accs.where((a) => a.favorite).firstOrNull ?? accs.firstOrNull)?.id;
+    final cats = (ref.watch(categoriesProvider).value ?? []).where((c) => c.type == type && (!c.archived || c.id == r?.categoryId)).toList();
     final acc = accs.where((a) => a.id == accountId).firstOrNull;
     return SafeArea(
       child: ListView(
@@ -214,15 +219,21 @@ class _RuleEditorState extends ConsumerState<_RuleEditor> {
               label: Text('Prochaine : ${formatShortDate(start)}'),
               onPressed: () async {
                 final d = await showDatePicker(context: context, initialDate: start, firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('fr'));
-                if (d != null) setState(() => start = d);
+                if (d == null) return;
+                setState(() {
+                  start = d;
+                  if (end != null && end!.isBefore(d)) end = null;
+                });
               },
             ),
-            ActionChip(
+            InputChip(
               avatar: const Icon(Icons.stop_rounded, size: 18),
+              deleteButtonTooltipMessage: 'Sans fin',
+              onDeleted: end == null ? null : () => setState(() => end = null),
               label: Text(end == null ? 'Sans fin' : 'Fin : ${formatShortDate(end!)}'),
               onPressed: () async {
-                final d = await showDatePicker(context: context, initialDate: end ?? start, firstDate: start, lastDate: DateTime(2100), locale: const Locale('fr'));
-                setState(() => end = d);
+                final d = await showDatePicker(context: context, initialDate: end == null || end!.isBefore(start) ? start : end!, firstDate: start, lastDate: DateTime(2100), locale: const Locale('fr'));
+                if (d != null) setState(() => end = d);
               },
             ),
             ActionChip(
@@ -247,13 +258,16 @@ class _RuleEditorState extends ConsumerState<_RuleEditor> {
           ),
           if (r != null) SwitchListTile(value: active, onChanged: (v) => setState(() => active = v), title: const Text('Active')),
           const SizedBox(height: 12),
-          FilledButton(onPressed: _save, child: const Text('Enregistrer')),
+          FilledButton(onPressed: saving ? null : _save, child: const Text('Enregistrer')),
           if (r != null)
             TextButton(
               style: TextButton.styleFrom(foregroundColor: s.danger),
               onPressed: () async {
-                final db = ref.read(databaseProvider);
-                await (db.delete(db.recurringRules)..where((x) => x.id.equals(r!.id))).go();
+                if (!await confirm(context, 'Supprimer cette récurrence ?',
+                    'Les opérations déjà créées restent.', ok: 'Supprimer', danger: true)) {
+                  return;
+                }
+                await ref.read(repoProvider).deleteRule(r!.id);
                 if (context.mounted) Navigator.pop(context);
               },
               child: const Text('Supprimer la récurrence'),
@@ -269,6 +283,7 @@ class _RuleEditorState extends ConsumerState<_RuleEditor> {
       toast(context, 'Indique un montant et un compte');
       return;
     }
+    setState(() => saving = true);
     final db = ref.read(databaseProvider);
     final comp = RecurringRulesCompanion(
       type: Value(type),
@@ -293,7 +308,7 @@ class _RuleEditorState extends ConsumerState<_RuleEditor> {
     } else {
       await (db.update(db.recurringRules)..where((x) => x.id.equals(r!.id))).write(comp);
     }
-    await processDueRecurring(db);
+    await runUpkeep(db, force: true);
     if (mounted) Navigator.pop(context);
   }
 }

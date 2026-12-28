@@ -27,6 +27,34 @@ class TxView {
   int get signed => tx.type == TxType.income ? tx.amount : -tx.amount;
 }
 
+/// Virement avec ses deux comptes.
+class TransferView {
+  TransferView(this.transfer, this.from, this.to);
+  final Transfer transfer;
+  final Account from;
+  final Account to;
+
+  /// Effet sur les comptes [ids] : négatif s'il sort, positif s'il entre,
+  /// null s'il reste entre eux ou si aucun compte n'est choisi.
+  int? signedFor(Set<int> ids) {
+    final out = ids.contains(from.id), in_ = ids.contains(to.id);
+    if (out == in_) return null;
+    return out ? -transfer.fromAmount : transfer.toAmount;
+  }
+}
+
+/// Texte comparable pour la recherche : minuscules, sans accents.
+String searchable(String s) {
+  const from = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ';
+  const to = 'aaaaaaceeeeiiiinooooouuuuyy';
+  final b = StringBuffer();
+  for (final ch in s.trim().toLowerCase().split('')) {
+    final i = from.indexOf(ch);
+    b.write(i < 0 ? ch : to[i]);
+  }
+  return b.toString().replaceAll('œ', 'oe').replaceAll('æ', 'ae');
+}
+
 /// Total d'une catégorie (sous-catégories incluses) sur une période.
 class CategoryTotal {
   CategoryTotal(this.category, this.total, this.count);
@@ -91,15 +119,23 @@ class Repo {
     return q.get();
   }
 
-  Future<int> saveAccount(AccountsCompanion c) async {
-    if (c.id.present) {
-      await (db.update(db.accounts)..where((a) => a.id.equals(c.id.value)))
-          .write(c);
-      return c.id.value;
-    }
-    final maxPos = await _maxPosition(db.accounts, db.accounts.position);
-    return db.into(db.accounts).insert(c.copyWith(position: Value(maxPos + 1)));
-  }
+  /// Un seul compte favori (le compte par défaut) : l'ancien ne l'est plus.
+  Future<int> saveAccount(AccountsCompanion c) => db.transaction(() async {
+        if (c.favorite.present && c.favorite.value) {
+          await db
+              .update(db.accounts)
+              .write(const AccountsCompanion(favorite: Value(false)));
+        }
+        if (c.id.present) {
+          await (db.update(db.accounts)..where((a) => a.id.equals(c.id.value)))
+              .write(c);
+          return c.id.value;
+        }
+        final maxPos = await _maxPosition(db.accounts, db.accounts.position);
+        return db
+            .into(db.accounts)
+            .insert(c.copyWith(position: Value(maxPos + 1)));
+      });
 
   /// Supprime un compte et TOUTES ses opérations et virements.
   Future<void> deleteAccount(int id) => db.transaction(() async {
@@ -108,10 +144,23 @@ class Repo {
         await (db.delete(db.transfers)
               ..where((t) => t.fromAccountId.equals(id) | t.toAccountId.equals(id)))
             .go();
-        await (db.delete(db.recurringRules)
+        final rules = await (db.select(db.recurringRules)
               ..where((t) => t.accountId.equals(id)))
-            .go();
+            .get();
+        for (final r in rules) {
+          await deleteRule(r.id);
+        }
         await (db.delete(db.accounts)..where((a) => a.id.equals(id))).go();
+      });
+
+  /// Supprime une récurrence. Les opérations déjà créées restent.
+  Future<void> deleteRule(int id) => db.transaction(() async {
+        // Sans cela, la base refuse de supprimer une récurrence déjà utilisée.
+        await (db.update(db.transactions)
+              ..where((t) => t.recurringId.equals(id)))
+            .write(const TransactionsCompanion(recurringId: Value(null)));
+        await (db.delete(db.recurringRules)..where((r) => r.id.equals(id)))
+            .go();
       });
 
   /// Soldes de tous les comptes, jusqu'à [until] exclu (null = tout).
@@ -393,26 +442,28 @@ class Repo {
     if (status != null) q.where(t.status.equalsValue(status));
     if (minAmount != null) q.where(t.amount.isBiggerOrEqualValue(minAmount));
     if (maxAmount != null) q.where(t.amount.isSmallerOrEqualValue(maxAmount));
-    if (text != null && text.trim().isNotEmpty) {
-      final like = '%${text.trim().toLowerCase()}%';
-      q.where(t.note.lower().like(like) |
-          db.categories.name.lower().like(like) |
-          db.accounts.name.lower().like(like));
-    }
     q.orderBy(sortByAmount
         ? [OrderingTerm.desc(t.amount), OrderingTerm.desc(t.date)]
         : [OrderingTerm.desc(t.date), OrderingTerm.desc(t.id)]);
-    if (limit != null) q.limit(limit);
+    // Le texte est cherché ici et non en SQL : SQLite ne sait pas que « É »
+    // et « é » sont la même lettre, et prend « % » et « _ » pour des jokers.
+    final wanted = searchable(text ?? '');
+    if (limit != null && wanted.isEmpty) q.limit(limit);
     final rows = await q.get();
     final cats = {for (final c in await categories(includeArchived: true)) c.id: c};
-    return [
-      for (final r in rows)
-        () {
-          final cat = r.readTableOrNull(db.categories);
-          return TxView(r.readTable(t), r.readTable(db.accounts), cat,
-              cat?.parentId == null ? null : cats[cat!.parentId]);
-        }(),
-    ];
+    final views = rows.map((r) {
+      final cat = r.readTableOrNull(db.categories);
+      return TxView(r.readTable(t), r.readTable(db.accounts), cat,
+          cat?.parentId == null ? null : cats[cat!.parentId]);
+    });
+    if (wanted.isEmpty) return views.toList();
+    final found = views.where((v) => [
+          v.tx.note,
+          v.account.name,
+          v.category?.name,
+          v.parent?.name,
+        ].any((x) => x != null && searchable(x).contains(wanted)));
+    return (limit == null ? found : found.take(limit)).toList();
   }
 
   /// Totaux par catégorie de premier niveau (sous-catégories incluses),
@@ -526,7 +577,17 @@ class Repo {
   Future<void> deleteTransfer(int id) =>
       (db.delete(db.transfers)..where((t) => t.id.equals(id))).go();
 
-  Future<List<(Transfer, Account, Account)>> transfers({Period? period}) async {
+  /// Virements avec leur compte de départ et d'arrivée, les plus récents
+  /// d'abord. [accountIds] : un des deux comptes en fait partie.
+  Future<List<TransferView>> transfers({
+    Period? period,
+    Set<int>? accountIds,
+    String? text,
+    int? minAmount,
+    int? maxAmount,
+    int? id,
+    int? limit,
+  }) async {
     final from = db.alias(db.accounts, 'fa'), to = db.alias(db.accounts, 'ta');
     final q = db.select(db.transfers).join([
       innerJoin(from, from.id.equalsExp(db.transfers.fromAccountId)),
@@ -536,23 +597,46 @@ class Repo {
       q.where(db.transfers.date.isBiggerOrEqualValue(period.start) &
           db.transfers.date.isSmallerThanValue(period.end));
     }
-    q.orderBy([OrderingTerm.desc(db.transfers.date)]);
+    final t = db.transfers;
+    if (id != null) q.where(t.id.equals(id));
+    if (accountIds != null && accountIds.isNotEmpty) {
+      q.where(t.fromAccountId.isIn(accountIds) | t.toAccountId.isIn(accountIds));
+    }
+    if (minAmount != null) q.where(t.fromAmount.isBiggerOrEqualValue(minAmount));
+    if (maxAmount != null) q.where(t.fromAmount.isSmallerOrEqualValue(maxAmount));
+    q.orderBy([OrderingTerm.desc(t.date), OrderingTerm.desc(t.id)]);
+    final wanted = searchable(text ?? '');
+    if (limit != null && wanted.isEmpty) q.limit(limit);
     return [
       for (final r in await q.get())
-        (r.readTable(db.transfers), r.readTable(from), r.readTable(to)),
+        if (TransferView(r.readTable(t), r.readTable(from), r.readTable(to))
+            case final v
+            when wanted.isEmpty ||
+                [v.transfer.note, v.from.name, v.to.name, 'virement']
+                    .any((x) => searchable(x).contains(wanted)))
+          v,
     ];
   }
 
   // ======================= Taux =======================
 
+  /// Enregistre un taux. L'ancien taux dans l'autre sens est supprimé, sinon
+  /// il continuerait à servir à la place du nouveau.
   Future<void> setRate(String from, String to, int micros, {bool manual = true}) =>
-      db.into(db.rates).insertOnConflictUpdate(RatesCompanion.insert(
-            fromCurrency: from,
-            toCurrency: to,
-            rateMicros: micros,
-            updated: DateTime.now(),
-            manual: Value(manual),
-          ));
+      db.transaction(() async {
+        await deleteRate(to, from);
+        await db.into(db.rates).insertOnConflictUpdate(RatesCompanion.insert(
+              fromCurrency: from,
+              toCurrency: to,
+              rateMicros: micros,
+              updated: DateTime.now(),
+              manual: Value(manual),
+            ));
+      });
+
+  Future<void> deleteRate(String from, String to) => (db.delete(db.rates)
+        ..where((r) => r.fromCurrency.equals(from) & r.toCurrency.equals(to)))
+      .go();
 
   // ======================= Utilitaires =======================
 

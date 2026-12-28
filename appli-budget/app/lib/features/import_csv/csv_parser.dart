@@ -1,4 +1,17 @@
+import 'dart:convert';
+
 import '../../core/money.dart';
+
+/// Texte d'un fichier : UTF-8, sinon Windows-1252, l'encodage des CSV d'Excel
+/// et de beaucoup de banques françaises.
+String decodeCsv(List<int> bytes) {
+  try {
+    return utf8.decode(bytes);
+  } on FormatException {
+    const special = {0x80: '€', 0x85: '…', 0x8C: 'Œ', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x96: '–', 0x97: '—', 0x9C: 'œ'};
+    return bytes.map((b) => special[b] ?? String.fromCharCode(b)).join();
+  }
+}
 
 /// Lecture CSV simple (guillemets, séparateur détecté).
 List<List<String>> parseCsv(String text, {String? separator}) {

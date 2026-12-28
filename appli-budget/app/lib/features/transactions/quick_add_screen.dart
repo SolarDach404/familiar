@@ -42,6 +42,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   final converted = TextEditingController();
   List<Category> ordered = [];
   bool loaded = false;
+  bool saving = false;
 
   @override
   void initState() {
@@ -77,7 +78,14 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   }
 
   Future<void> _loadCats() async {
-    ordered = await ref.read(repoProvider).categoriesByUse(type);
+    final repo = ref.read(repoProvider);
+    final cats = await repo.categoriesByUse(type);
+    // La catégorie de l'opération reste visible même si elle est archivée.
+    if (categoryId != null && !cats.any((c) => c.id == categoryId)) {
+      final own = await repo.category(categoryId!);
+      if (own != null && own.type == type) cats.insert(0, own);
+    }
+    ordered = cats;
     if (mounted) setState(() {});
   }
 
@@ -111,7 +119,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
 
   void _syncConverted() async {
     if (foreignCurrency == null) return;
-    final accs = ref.read(accountsProvider).value ?? [];
+    final accs = ref.read(allAccountsProvider).value ?? [];
     final acc = accs
         .where((b) => b.account.id == accountId)
         .firstOrNull
@@ -120,10 +128,12 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
     if (acc == null || a == null) return;
     final rates = await ref.read(repoProvider).rateTable();
     final r = rates.rate(foreignCurrency!, acc.currency);
-    if (r != null) converted.text = centsToInput(convertCents(a, r));
+    if (r != null && mounted) converted.text = centsToInput(convertCents(a, r));
   }
 
   Future<void> _save() async {
+    // Double appui sur ✓ : une seule opération.
+    if (saving) return;
     final a = amount;
     if (a == null || a <= 0) {
       toast(context, 'Tape un montant');
@@ -142,6 +152,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
       }
       accAmount = c;
     }
+    saving = true;
     await ref
         .read(repoProvider)
         .saveTransaction(
@@ -160,8 +171,8 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
             status: Value(planned ? TxStatus.planned : TxStatus.paid),
           ),
         );
-    final alert = type == TxType.expense
-        ? await budgetAlertFor(ref.read(repoProvider), categoryId)
+    final alert = type == TxType.expense && !planned
+        ? await budgetAlertFor(ref.read(repoProvider), categoryId, date: date)
         : null;
     if (!mounted) return;
     if (alert != null) toast(context, alert);
@@ -171,7 +182,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.bs;
-    final accs = ref.watch(accountsProvider).value ?? [];
+    final accs = ref.watch(allAccountsProvider).value ?? [];
     final acc = accs
         .where((b) => b.account.id == accountId)
         .firstOrNull
@@ -283,10 +294,18 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                             onPressed: () async {
                               final p = await pickAccount(
                                 context,
-                                accs.map((b) => b.account).toList(),
+                                accs
+                                    .map((b) => b.account)
+                                    .where((x) => !x.archived || x.id == accountId)
+                                    .toList(),
                                 selected: accountId,
                               );
-                              if (p != null) setState(() => accountId = p.id);
+                              if (p == null) return;
+                              setState(() {
+                                accountId = p.id;
+                                if (foreignCurrency == p.currency) foreignCurrency = null;
+                              });
+                              _syncConverted();
                             },
                           ),
                           ActionChip(
@@ -302,8 +321,14 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                               );
                               if (d != null) {
                                 setState(() {
+                                  final today = dateOnly(DateTime.now());
+                                  // Une date future est « prévue » ; revenir à une date passée l'annule.
+                                  if (d.isAfter(today)) {
+                                    planned = true;
+                                  } else if (date.isAfter(today)) {
+                                    planned = false;
+                                  }
                                   date = d;
-                                  if (d.isAfter(DateTime.now())) planned = true;
                                 });
                               }
                             },
@@ -324,6 +349,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                                 context,
                                 acc?.currency,
                               );
+                              if (c == null) return;
                               setState(
                                 () => foreignCurrency = (c == acc?.currency)
                                     ? null
