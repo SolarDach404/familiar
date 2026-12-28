@@ -49,7 +49,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
               Text(last == null
                   ? 'Rien n\'a encore été envoyé.'
                   : 'Dernier envoi le ${DateFormat('d MMMM à HH:mm', 'fr_FR').format(last)}.'),
-              const Text('Chaque dépense, revenu, virement ou compte part tout seul vers ton site.'),
+              const Text('Chaque dépense, revenu, virement ou compte part tout seul vers ton site. Les tickets photographiés sur le site arrivent ici, dans ton compte favori.'),
               FilledButton(onPressed: status.sending ? null : sync.sendNow, child: const Text('Envoyer maintenant')),
               TextButton(onPressed: sync.unlink, child: const Text('Délier l\'appli')),
             ] else ...[

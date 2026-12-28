@@ -2,7 +2,8 @@
 ///
 /// Rien ne part tant que l'appli n'est pas reliée avec un code créé sur le site.
 /// Ensuite l'état complet (une sauvegarde sans mot de passe, en HTTPS) part après chaque
-/// changement, au démarrage et au retour dans l'appli. La clé permet d'envoyer, jamais de lire.
+/// changement, au démarrage et au retour dans l'appli. En retour, l'appli reçoit seulement les
+/// tickets de caisse photographiés sur le site, qu'elle ajoute en dépenses (voir `tickets.dart`).
 library;
 
 import 'dart:async';
@@ -17,6 +18,7 @@ import 'package:http/http.dart' as http;
 import '../../data/providers.dart';
 import '../backup/budget_backup.dart';
 import '../currencies/online_rates.dart';
+import 'tickets.dart';
 
 /// Réglages `security.` : jamais dans une sauvegarde, conservés lors d'une restauration.
 const syncCodeKey = 'security.sync.code';
@@ -34,6 +36,7 @@ class SyncLink {
   const SyncLink._(this.uri, this.key);
   final Uri uri;
   final String key;
+  Uri get tickets => uri.replace(path: '/api/sync/tickets');
 
   /// `null` si le code est incomplet ou si l'adresse n'est pas en HTTPS.
   static SyncLink? parse(String? code) {
@@ -126,6 +129,8 @@ class SecondBrainSync extends Notifier<SyncStatus> {
       } else if (response.statusCode != 200) {
         error = _serverMessage(response) ?? 'Le site a répondu une erreur (${response.statusCode}).';
         again = response.statusCode >= 500;
+      } else {
+        await _receiveTickets(link);
       }
     } on _PreparationFailed {
       error = 'L\'appli n\'a pas pu préparer l\'envoi. Nouvel essai automatique dans une minute.';
@@ -144,6 +149,31 @@ class SecondBrainSync extends Notifier<SyncStatus> {
       _schedule(settle);
     } else if (again) {
       _schedule(retry);
+    }
+  }
+
+  /// Sans gravité en cas d'échec : le site garde ses tickets, ils reviendront au prochain envoi.
+  Future<void> _receiveTickets(SyncLink link) async {
+    try {
+      final client = ref.read(syncClientProvider);
+      Future<http.Response> call(String method, [Object? body]) {
+        final request = http.Request(method, link.tickets)
+          ..followRedirects = false
+          ..headers['authorization'] = 'Bearer ${link.key}';
+        if (body != null) {
+          request
+            ..headers['content-type'] = 'application/json'
+            ..body = jsonEncode(body);
+        }
+        return client.send(request).then(http.Response.fromStream).timeout(timeout);
+      }
+
+      final response = await call('GET');
+      if (response.statusCode != 200 || !ref.mounted || _link != link) return;
+      final added = await addTickets(ref.read(repositoryProvider), Ticket.readAll(utf8.decode(response.bodyBytes)));
+      if (added.isNotEmpty) await call('POST', {'ids': added});
+    } catch (e) {
+      debugPrint('Second cerveau, tickets : $e');
     }
   }
 

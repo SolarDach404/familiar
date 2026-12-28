@@ -95,7 +95,7 @@ void main() {
     final rawData = a.findFile('data.json')!.content;
     expect(manifest['format'], 'budgetbackup');
     expect(manifest['formatVersion'], 1);
-    expect(manifest['appVersion'], '1.1.0');
+    expect(manifest['appVersion'], '1.2.0');
     expect(manifest['schemaVersion'], 2);
     expect(manifest['encrypted'], false);
     expect(manifest['createdAt'], '2025-06-01T10:00:00.000Z');
