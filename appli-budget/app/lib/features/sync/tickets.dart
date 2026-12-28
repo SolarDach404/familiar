@@ -9,6 +9,9 @@ import '../../core/money.dart';
 import '../../data/database.dart';
 import '../../data/repository.dart';
 
+/// Dart accepte le 31 février et le décale en mars : la date relue doit rester la même.
+bool _isRealDay(String day) => DateTime.tryParse('${day}T00:00:00Z')?.toIso8601String().substring(0, 10) == day;
+
 class Ticket {
   const Ticket({required this.id, required this.day, required this.amount, required this.currency, this.label = '', this.categoryId});
   final String id;
@@ -31,7 +34,7 @@ class Ticket {
                 'day': final String day,
                 'amount': final int amount,
                 'currency': final String currency,
-              } when id.isNotEmpty && amount > 0 && isCurrencyCode(currency) && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day) && DateTime.tryParse(day) != null)
+              } when id.isNotEmpty && amount > 0 && isCurrencyCode(currency) && _isRealDay(day))
             Ticket(
               id: id,
               day: day,
